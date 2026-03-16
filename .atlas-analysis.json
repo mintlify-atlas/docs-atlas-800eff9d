@@ -1,0 +1,172 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Svelte Motion",
+  "projectDescription": "A Framer Motion-compatible animation library for Svelte 5 providing motion components, gestures, variants, exit animations, layout animation, and utility hooks via a thin compatibility layer over the motion package.",
+  "theme": "willow",
+  "primaryColor": "#7C3AED",
+  "lightColor": "#EDE9FE",
+  "darkColor": "#4C1D95",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/motion-components",
+              "concepts/animation-props",
+              "concepts/transitions",
+              "concepts/variants",
+              "concepts/ssr"
+            ]
+          },
+          {
+            "group": "Gestures",
+            "pages": [
+              "gestures/overview",
+              "gestures/hover",
+              "gestures/tap",
+              "gestures/focus",
+              "gestures/drag",
+              "gestures/in-view"
+            ]
+          },
+          {
+            "group": "Animation Patterns",
+            "pages": [
+              "animations/animate-presence",
+              "animations/layout",
+              "animations/exit-animations",
+              "animations/keyframes",
+              "animations/scroll"
+            ]
+          },
+          {
+            "group": "Motion Values",
+            "pages": [
+              "motion-values/overview",
+              "motion-values/use-motion-value",
+              "motion-values/use-spring",
+              "motion-values/use-transform",
+              "motion-values/use-time",
+              "motion-values/use-velocity",
+              "motion-values/use-scroll"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "utilities/style-string",
+              "utilities/use-animation-frame",
+              "utilities/use-motion-template",
+              "utilities/use-motion-value-event",
+              "utilities/create-drag-controls"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/framer-motion-migration",
+              "guides/parity-matrix",
+              "guides/sveltekit"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Components",
+            "pages": [
+              "api/motion",
+              "api/animate-presence",
+              "api/motion-config"
+            ]
+          },
+          {
+            "group": "Props",
+            "pages": [
+              "api/props/animation-props",
+              "api/props/gesture-props",
+              "api/props/drag-props",
+              "api/props/layout-props",
+              "api/props/transition-props"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/variants",
+              "api/types/motion-props",
+              "api/types/drag-types"
+            ]
+          },
+          {
+            "group": "Hooks & Utilities",
+            "pages": [
+              "api/hooks/use-motion-value",
+              "api/hooks/use-spring",
+              "api/hooks/use-transform",
+              "api/hooks/use-time",
+              "api/hooks/use-velocity",
+              "api/hooks/use-scroll",
+              "api/hooks/use-animation-frame",
+              "api/hooks/use-motion-template",
+              "api/hooks/use-motion-value-event"
+            ]
+          },
+          {
+            "group": "Re-exports",
+            "pages": [
+              "api/reexports/animate",
+              "api/reexports/easing",
+              "api/reexports/utilities"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "motion.<tag> components for HTML and SVG elements with declarative animation props",
+    "AnimatePresence for coordinated enter/exit animations with sync, wait, and popLayout modes",
+    "Gesture props: whileHover, whileTap, whileFocus, whileInView, whileDrag with callbacks",
+    "Drag with constraints, momentum, elastic bounds, and imperative DragControls",
+    "Variants system with string keys and inherited context for orchestrated animations",
+    "Layout FLIP animations (layout and layout='position') plus shared layoutId",
+    "Motion values: useMotionValue, useSpring, useTransform, useTime, useVelocity, useScroll",
+    "Full SSR support with initial-state rendering to avoid hydration flicker",
+    "Framer Motion API compatibility — React Motion examples translate with minimal syntax changes"
+  ],
+  "publicApiSurface": [
+    "motion (object of all HTML/SVG motion components)",
+    "AnimatePresence",
+    "MotionConfig",
+    "useMotionValue",
+    "useSpring",
+    "useTransform",
+    "useTime",
+    "useVelocity",
+    "useScroll",
+    "useAnimationFrame",
+    "useMotionTemplate",
+    "useMotionValueEvent",
+    "createDragControls",
+    "styleString",
+    "stringifyStyleObject (deprecated)",
+    "animate, stagger, transform, hover, press, scroll, inView (re-exported from motion)",
+    "Easing functions: easeIn, easeOut, easeInOut, backIn, backOut, circIn, circOut, etc.",
+    "Utility functions: clamp, distance, interpolate, mix, pipe, progress, wrap",
+    "Types: Variants, MotionProps, DragAxis, DragConstraints, DragControls, DragInfo, DragTransition, MotionAnimate, MotionInitial, MotionTransition, MotionWhileHover, MotionWhileTap, MotionWhileFocus, MotionWhileDrag, MotionWhileInView"
+  ]
+}
