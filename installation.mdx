@@ -1,0 +1,100 @@
+---
+title: "Installation"
+description: "Install @humanspeak/svelte-motion and configure it for your Svelte 5 or SvelteKit project."
+---
+
+## Requirements
+
+<CardGroup cols={2}>
+  <Card title="Svelte 5" icon="code">
+    Svelte Motion requires **Svelte 5**. The library uses `$state`, `$derived`, `$effect`, and
+    Svelte 5 snippets internally.
+  </Card>
+  <Card title="TypeScript" icon="file-code">
+    Full TypeScript support is included. All props, types, and utilities are fully typed — no
+    separate `@types` package required.
+  </Card>
+</CardGroup>
+
+## Install the package
+
+<CodeGroup>
+
+```bash npm
+npm install @humanspeak/svelte-motion
+```
+
+```bash pnpm
+pnpm add @humanspeak/svelte-motion
+```
+
+```bash yarn
+yarn add @humanspeak/svelte-motion
+```
+
+</CodeGroup>
+
+Svelte Motion depends on the `motion` and `motion-dom` packages from the Motion library. These are
+listed as regular dependencies and are installed automatically.
+
+## Basic usage
+
+Import from the package and start animating:
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    whileTap={{ scale: 0.97 }}
+>
+    Hello motion
+</motion.button>
+```
+
+## SvelteKit setup
+
+No additional configuration is required for SvelteKit. The package ships ESM-only and is fully
+compatible with Vite.
+
+<Note>
+  Svelte Motion renders the initial visual state on the server using inline styles derived from the
+  `initial` prop (or the first keyframe of `animate` when `initial` is not set). This means you get
+  correct server-rendered HTML with no hydration flicker. See [SSR](/concepts/ssr) for details.
+</Note>
+
+If you use `svelte-check` or `tsc` for type-checking, the package exposes types that Svelte's LSP
+will pick up automatically from the `exports` field in `package.json`.
+
+## TypeScript
+
+All public types are re-exported from the main entry point:
+
+```typescript
+import type {
+    Variants,
+    MotionInitial,
+    MotionAnimate,
+    MotionTransition,
+    MotionWhileHover,
+    MotionWhileTap,
+    MotionWhileFocus,
+    MotionWhileInView,
+    MotionProps
+} from '@humanspeak/svelte-motion'
+```
+
+You do not need to install any additional type packages.
+
+## SSR support
+
+Svelte Motion is fully compatible with server-side rendering in SvelteKit.
+
+- The initial visual state is serialised into inline styles at render time.
+- Animations start on the client after hydration.
+- There is no visible flash or layout shift during hydration.
+
+See [SSR](/concepts/ssr) for a detailed explanation of how this works.

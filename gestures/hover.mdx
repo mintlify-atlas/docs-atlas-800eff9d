@@ -1,0 +1,115 @@
+---
+title: "Hover"
+description: "Animate elements on pointer hover, gated to devices with a fine pointer that supports true hover."
+---
+
+The `whileHover` prop animates a `motion.*` element when the user's pointer enters it, then smoothly returns to the element's baseline state when the pointer leaves.
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div whileHover={{ scale: 1.05 }}>
+    Hover over me
+</motion.div>
+```
+
+## True hover gating
+
+Svelte Motion uses the `(hover: hover) and (pointer: fine)` CSS media queries to determine whether the current device is capable of true hover. Only devices with a primary pointing device that supports hover — such as a mouse or a trackpad — will trigger `whileHover`.
+
+Touch devices that fire synthetic mouse events will not activate `whileHover`, preventing the sticky hover state that often plagues mobile interactions.
+
+```typescript
+// Internal check in hover.ts
+const isHoverCapable = (win: Window = window): boolean => {
+    const mqHover = win.matchMedia('(hover: hover)')
+    const mqPointerFine = win.matchMedia('(pointer: fine)')
+    return mqHover.matches && mqPointerFine.matches
+}
+```
+
+<Info>
+  On touch-only devices, `whileHover` is never triggered. Design your touch interactions using `whileTap` instead.
+</Info>
+
+## Per-hover transition override
+
+You can embed a `transition` key directly inside the `whileHover` object to override the transition for the hover-in animation only. The hover-out (baseline restore) always uses the component's merged transition.
+
+```svelte
+<motion.button
+    whileHover={{ scale: 1.05, transition: { duration: 0.12 } }}
+>
+    Fast hover-in, default hover-out
+</motion.button>
+```
+
+## Multiple properties
+
+Animate as many properties as needed in a single `whileHover` object.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+    initial={{ opacity: 0.7, scale: 1 }}
+    animate={{ opacity: 0.7, scale: 1 }}
+    whileHover={{
+        opacity: 1,
+        scale: 1.08,
+        y: -4,
+        transition: { duration: 0.15, ease: 'easeOut' }
+    }}
+    style="background: #6366f1; border-radius: 12px; padding: 1.5rem;"
+>
+    Lift and fade in on hover
+</motion.div>
+```
+
+## Callbacks
+
+Use `onHoverStart` and `onHoverEnd` to run side effects when the hover state changes. Both callbacks are synchronous and receive no arguments.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let hovered = $state(false)
+</script>
+
+<motion.div
+    whileHover={{ scale: 1.05 }}
+    onHoverStart={() => (hovered = true)}
+    onHoverEnd={() => (hovered = false)}
+>
+    {hovered ? 'Hovering' : 'Not hovering'}
+</motion.div>
+```
+
+<Note>
+  `onHoverStart` and `onHoverEnd` are gated by the same hover capability check as `whileHover`. They will not fire on touch devices.
+</Note>
+
+## API reference
+
+<ParamField path="props.whileHover" type="object">
+  Animation target applied while the pointer is hovering over the element. Accepts any animatable CSS property. You can include a nested `transition` key to override the hover-in transition.
+
+  ```svelte
+  <motion.div whileHover={{ scale: 1.05, opacity: 1, transition: { duration: 0.12 } }} />
+  ```
+</ParamField>
+
+<ParamField path="props.onHoverStart" type="() => void">
+  Callback fired when a true hover gesture starts (pointer enters the element on a hover-capable device). Not triggered on touch.
+</ParamField>
+
+<ParamField path="props.onHoverEnd" type="() => void">
+  Callback fired when a true hover gesture ends (pointer leaves the element). Not triggered on touch.
+</ParamField>

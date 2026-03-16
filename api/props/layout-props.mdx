@@ -1,0 +1,82 @@
+---
+title: "Layout props"
+description: "Props for animating layout changes and shared element transitions between positions."
+---
+
+Layout props let motion components smoothly animate when their position or size changes in the DOM, using the FLIP (First, Last, Invert, Play) technique.
+
+## Props
+
+<ParamField body="layout" type="boolean | 'position'">
+  Enables automatic layout animation. When the element's position or size changes — for example due to sibling elements being added or removed, or CSS changes — the element animates smoothly from its previous state.
+
+  | Value | Behavior |
+  | --- | --- |
+  | `true` | Animates both position (translate) and size (scale). |
+  | `'position'` | Animates position only (translate), without scaling. Use this when scaling would distort the element's content. |
+
+  The animation uses the global `transition` prop (or the `MotionConfig` default) for its timing.
+
+  ```svelte
+  <!-- Animate position and scale -->
+  <motion.div layout />
+
+  <!-- Animate position only -->
+  <motion.div layout="position" />
+  ```
+
+  A common use case is animating list items when the list order changes:
+
+  ```svelte
+  <script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let items = $state(['A', 'B', 'C'])
+
+    function shuffle() {
+      items = [...items].sort(() => Math.random() - 0.5)
+    }
+  </script>
+
+  <button onclick={shuffle}>Shuffle</button>
+
+  {#each items as item}
+    <motion.div layout key={item}>{item}</motion.div>
+  {/each}
+  ```
+
+  <Note>
+  Layout animation uses a `ResizeObserver` and `MutationObserver` internally to detect layout changes. It is a single-element FLIP implementation; coordinated group layout animations (equivalent to Framer Motion's `LayoutGroup`) are not yet supported.
+  </Note>
+</ParamField>
+
+<ParamField body="layoutId" type="string">
+  A shared identifier for cross-component layout animation. When a new element with the same `layoutId` mounts, it animates from the last known position and size of the previous element with that identifier.
+
+  This enables "magic motion" transitions — for example, a card expanding into a modal, or a selected item indicator sliding between tabs.
+
+  ```svelte
+  <!-- Tab indicator: slides between tabs -->
+  <script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let selected = $state('home')
+    const tabs = ['home', 'about', 'contact']
+  </script>
+
+  {#each tabs as tab}
+    <button onclick={() => selected = tab}>
+      {tab}
+      {#if selected === tab}
+        <motion.div layoutId="underline" />
+      {/if}
+    </button>
+  {/each}
+  ```
+
+  The transition used for the layout animation comes from the `transition` prop on the incoming element, falling back to the `MotionConfig` default.
+
+  <Note>
+  `layoutId` animations require that the previous element has fully unmounted (or its position has been snapshotted) before the new element mounts. Place both inside an `AnimatePresence` if needed to ensure the lifecycle is correct.
+  </Note>
+</ParamField>

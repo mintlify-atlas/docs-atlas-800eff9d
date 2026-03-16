@@ -1,0 +1,171 @@
+---
+title: "useVelocity"
+description: "Derive the velocity of any motion value store, updated every animation frame in units per second."
+---
+
+`useVelocity` takes a readable store and returns a new store whose value is the rate of change of the source — in units per second. Use it to create momentum-based effects like tilt on drag, shadow depth on movement, or skew on scroll.
+
+```svelte
+<script>
+  import { useSpring, useVelocity, useTransform } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+  const xVelocity = useVelocity(x)
+  const skew = useTransform(xVelocity, [-1000, 0, 1000], [-20, 0, 20])
+</script>
+
+<svelte:window onpointermove={(e) => x.set(e.clientX)} />
+
+<div style="transform: translateX({$x}px) skewX({$skew}deg)">
+  Momentum skew
+</div>
+```
+
+## Signature
+
+```ts
+function useVelocity(
+  source: Readable<number | string>
+): Readable<number>
+```
+
+### Parameters
+
+<ParamField path="source" type="Readable<number | string>" required>
+  Any readable store of numeric values or unit strings (e.g. `"100px"`). The numeric part is extracted for velocity tracking.
+</ParamField>
+
+### Returns
+
+<ResponseField name="Readable<number>" type="Readable<number>">
+  A readable store whose value is the current velocity of the source in units per second. Settles to `0` when the source stops changing.
+</ResponseField>
+
+## How it works
+
+`useVelocity` uses `motionValue` from `motion-dom` for built-in timestamped velocity tracking. On each source update it feeds the new numeric value to the internal motion value, which tracks timestamps to compute velocity. A `requestAnimationFrame` loop polls velocity and writes it to the returned store. When velocity drops below `0.001`, polling stops and the store emits `0`.
+
+This means velocity is sampled at the display refresh rate — not necessarily at the exact moment the source changes — which produces smooth, stable readings.
+
+<Note>
+  `useVelocity` is SSR-safe. On the server it returns `readable(0)` with no RAF or timers.
+</Note>
+
+## Usage
+
+### Card tilt based on drag velocity
+
+```svelte
+<script>
+  import { useMotionValue, useVelocity, useTransform } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const xVelocity = useVelocity(x)
+
+  // Map velocity to a tilt angle — faster movement tilts more
+  const rotateY = useTransform(xVelocity, [-500, 0, 500], [-15, 0, 15])
+
+  let startX = 0
+
+  function onPointerDown(e: PointerEvent) {
+    startX = e.clientX - x.get()
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    x.set(e.clientX - startX)
+  }
+
+  function onPointerUp() {
+    x.set(0)
+  }
+</script>
+
+<div
+  style="
+    transform: translateX({$x}px) rotateY({$rotateY}deg);
+    perspective: 800px;
+    cursor: grab;
+  "
+  onpointerdown={onPointerDown}
+  onpointermove={onPointerMove}
+  onpointerup={onPointerUp}
+>
+  Drag me
+</div>
+```
+
+### Shadow depth based on movement speed
+
+Map the absolute velocity to a shadow blur radius to give elements a sense of lift while moving:
+
+```svelte
+<script>
+  import { useSpring, useVelocity, useTransform } from '@humanspeak/svelte-motion'
+
+  const y = useSpring(0)
+  const yVelocity = useVelocity(y)
+
+  // Use absolute velocity — direction doesn't matter for shadow depth
+  const shadowBlur = useTransform(
+    yVelocity,
+    [-800, 0, 800],
+    [20, 2, 20]
+  )
+</script>
+
+<svelte:window onpointermove={(e) => y.set(e.clientY)} />
+
+<div
+  style="
+    transform: translateY({$y}px);
+    box-shadow: 0 4px {$shadowBlur}px rgba(0,0,0,0.3);
+  "
+>
+  Floating card
+</div>
+```
+
+### Scale on scroll velocity
+
+```svelte
+<script>
+  import { useScroll, useVelocity, useTransform, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollY } = useScroll()
+  const scrollVelocity = useVelocity(scrollY)
+
+  // Squish slightly when scrolling fast
+  const rawScale = useTransform(scrollVelocity, [-2000, 0, 2000], [0.9, 1, 0.9])
+  const scale = useSpring(rawScale, { stiffness: 300, damping: 30 })
+</script>
+
+<div style="transform: scale({$scale})">
+  Squishes while scrolling
+</div>
+```
+
+### Composing velocity chains
+
+You can derive velocity from any readable store — including other derived or spring stores:
+
+```svelte
+<script>
+  import { useScroll, useTransform, useVelocity } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // First, map progress to a pixel range
+  const y = useTransform(scrollYProgress, [0, 1], [0, 1000])
+
+  // Then derive velocity of that mapped value
+  const yVelocity = useVelocity(y)
+</script>
+```
+
+## See also
+
+- [useSpring](/motion-values/use-spring) — combine with velocity to create momentum effects
+- [useTransform](/motion-values/use-transform) — map velocity ranges to visual properties
+- [useScroll](/motion-values/use-scroll) — scroll position as a velocity source
+- [useMotionValue](/motion-values/use-motion-value) — plain motion value as a velocity source

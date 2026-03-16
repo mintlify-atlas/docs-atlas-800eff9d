@@ -1,0 +1,168 @@
+---
+title: "Utility functions"
+description: "Math and interpolation utility functions re-exported from the motion package."
+---
+
+These utility functions are re-exported from the `motion` package.
+
+```typescript
+import {
+  clamp,
+  distance,
+  distance2D,
+  interpolate,
+  mix,
+  pipe,
+  progress,
+  wrap
+} from '@humanspeak/svelte-motion'
+```
+
+---
+
+## clamp
+
+Clamps a value to within a min/max range.
+
+```typescript
+clamp(min: number, max: number, value: number): number
+```
+
+```typescript
+import { clamp } from '@humanspeak/svelte-motion'
+
+clamp(0, 100, 150) // → 100
+clamp(0, 100, -10) // → 0
+clamp(0, 100, 50)  // → 50
+```
+
+---
+
+## distance
+
+Computes the absolute distance between two values on a 1D number line.
+
+```typescript
+distance(a: number, b: number): number
+```
+
+```typescript
+import { distance } from '@humanspeak/svelte-motion'
+
+distance(0, 100)   // → 100
+distance(50, 20)   // → 30
+```
+
+---
+
+## distance2D
+
+Computes the Euclidean distance between two 2D points.
+
+```typescript
+distance2D(a: { x: number; y: number }, b: { x: number; y: number }): number
+```
+
+```typescript
+import { distance2D } from '@humanspeak/svelte-motion'
+
+distance2D({ x: 0, y: 0 }, { x: 3, y: 4 }) // → 5
+```
+
+---
+
+## interpolate
+
+Creates a function that maps an input range to an output range, supporting numbers, colors, and complex value types.
+
+```typescript
+interpolate(
+  input: number[],
+  output: Array<number | string>,
+  options?: { clamp?: boolean; ease?: EasingFunction | EasingFunction[] }
+): (value: number) => number | string
+```
+
+```typescript
+import { interpolate } from '@humanspeak/svelte-motion'
+
+const mapRange = interpolate([0, 1], ['#fff', '#000'])
+mapRange(0.5) // → interpolated color
+
+const scale = interpolate([0, 100], [0, 1], { clamp: true })
+scale(50) // → 0.5
+```
+
+---
+
+## mix
+
+Linearly interpolates between two values by a progress factor.
+
+```typescript
+mix(from: number, to: number, progress: number): number
+```
+
+```typescript
+import { mix } from '@humanspeak/svelte-motion'
+
+mix(0, 100, 0.5)  // → 50
+mix(0, 100, 0.25) // → 25
+```
+
+---
+
+## pipe
+
+Composes multiple transformer functions left-to-right. Each function receives the output of the previous.
+
+```typescript
+pipe(...transformers: Array<(v: any) => any>): (v: any) => any
+```
+
+```typescript
+import { pipe, clamp, mix } from '@humanspeak/svelte-motion'
+
+const transform = pipe(
+  (v: number) => v * 2,
+  (v: number) => clamp(0, 100, v)
+)
+
+transform(30) // → 60
+transform(60) // → 100
+```
+
+---
+
+## progress
+
+Computes the normalized progress of a value within a range.
+
+```typescript
+progress(from: number, to: number, value: number): number
+```
+
+```typescript
+import { progress } from '@humanspeak/svelte-motion'
+
+progress(0, 100, 50)  // → 0.5
+progress(0, 200, 50)  // → 0.25
+```
+
+---
+
+## wrap
+
+Wraps a value so that it stays within a min/max range, cycling back from the start when it exceeds the end.
+
+```typescript
+wrap(min: number, max: number, value: number): number
+```
+
+```typescript
+import { wrap } from '@humanspeak/svelte-motion'
+
+wrap(0, 10, 12) // → 2
+wrap(0, 10, -1) // → 9
+wrap(0, 10, 5)  // → 5
+```

@@ -1,0 +1,121 @@
+---
+title: "Focus"
+description: "Animate elements when they receive keyboard or programmatic focus."
+---
+
+The `whileFocus` prop animates a `motion.*` element when it receives focus and reverts to baseline when focus is lost. This is the recommended way to create accessible focus indicators.
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button whileFocus={{ scale: 1.05, outline: '2px solid blue' }}>
+    Tab to focus me
+</motion.button>
+```
+
+## Accessibility use case
+
+Focus styles are critical for keyboard navigation and WCAG compliance. Using `whileFocus` lets you implement focus indicators that are animated and polished without resorting to CSS hacks like removing `outline` and replacing it with a `box-shadow`.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<!-- Animated focus ring that fades in and scales slightly -->
+<motion.button
+    initial={{ scale: 1 }}
+    animate={{ scale: 1 }}
+    whileFocus={{
+        scale: 1.02,
+        boxShadow: '0 0 0 3px rgba(99, 102, 241, 0.6)',
+        transition: { duration: 0.15 }
+    }}
+    style="padding: 0.75rem 1.5rem; border-radius: 8px; border: none;"
+>
+    Accessible button
+</motion.button>
+```
+
+<Tip>
+  Combining `whileFocus` with `whileHover` gives keyboard users a similar experience to pointer users. When an element is both focused and hovered, the last gesture to activate wins.
+</Tip>
+
+## Input focus example
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.input
+    type="text"
+    placeholder="Search..."
+    whileFocus={{
+        scale: 1.01,
+        boxShadow: '0 0 0 2px #6366f1',
+        transition: { duration: 0.12 }
+    }}
+    style="padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #e5e7eb; width: 100%;"
+/>
+```
+
+## With callbacks
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let focused = $state(false)
+</script>
+
+<motion.input
+    type="text"
+    placeholder="Enter text..."
+    whileFocus={{ boxShadow: '0 0 0 2px #6366f1' }}
+    onFocusStart={() => (focused = true)}
+    onFocusEnd={() => (focused = false)}
+/>
+
+{#if focused}
+    <p>Input is active</p>
+{/if}
+```
+
+## Per-gesture transition
+
+Like other `while*` props, you can embed a `transition` key directly inside the `whileFocus` object to control the focus-in animation specifically.
+
+```svelte
+<motion.button
+    whileFocus={{
+        scale: 1.04,
+        outline: '2px solid #6366f1',
+        transition: { duration: 0.1, ease: 'easeOut' }
+    }}
+>
+    Fast focus animation
+</motion.button>
+```
+
+## API reference
+
+<ParamField path="props.whileFocus" type="object">
+  Animation target applied while the element has focus. Accepts any animatable CSS property. You can include a nested `transition` key to override the focus-in transition.
+
+  ```svelte
+  <motion.button whileFocus={{ scale: 1.05, outline: '2px solid blue' }} />
+  ```
+</ParamField>
+
+<ParamField path="props.onFocusStart" type="() => void">
+  Callback fired when the element receives focus.
+</ParamField>
+
+<ParamField path="props.onFocusEnd" type="() => void">
+  Callback fired when the element loses focus (blur event).
+</ParamField>

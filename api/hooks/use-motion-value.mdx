@@ -1,0 +1,61 @@
+---
+title: "useMotionValue"
+description: "Creates a reactive store that holds an animatable value and integrates with Svelte's store contract."
+---
+
+## Signature
+
+```typescript
+function useMotionValue<T = number>(initial: T): MotionValue<T>
+```
+
+## Parameters
+
+<ParamField path="initial" type="T" required>
+  The initial value of the motion value store. Defaults to `number` if no type parameter is provided.
+</ParamField>
+
+## Return value
+
+```typescript
+type MotionValue<T = number> = Readable<T> & {
+  set: (v: T) => void
+  get: () => T
+}
+```
+
+<ResponseField name="subscribe" type="(run: (value: T) => void) => () => void">
+  Svelte store `subscribe` method. Use with the `$` prefix in Svelte templates.
+</ResponseField>
+
+<ResponseField name="set" type="(v: T) => void">
+  Update the value and notify all subscribers.
+</ResponseField>
+
+<ResponseField name="get" type="() => T">
+  Read the current value synchronously without subscribing.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { motion, useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+
+  function handleClick() {
+    x.set(100)
+  }
+</script>
+
+<motion.div
+  animate={{ x: $x }}
+  style="width: 50px; height: 50px; background: blue;"
+/>
+<button onclick={handleClick}>Move</button>
+```
+
+<Note>
+`useMotionValue` returns a Svelte-compatible readable store. You can pass it directly to `useSpring`, `useVelocity`, or `useTransform` to derive animated values from it.
+</Note>

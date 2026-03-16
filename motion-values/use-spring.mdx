@@ -1,0 +1,249 @@
+---
+title: "useSpring"
+description: "Create a spring-animated store that smoothly follows a target value using physics-based motion."
+---
+
+`useSpring` creates a spring-animated readable store. Call `.set()` to animate toward a new target, or pass a source store and the spring will follow it automatically.
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+</script>
+
+<div
+  style="transform: translateX({$x}px)"
+  onpointermove={(e) => x.set(e.clientX)}
+>
+  Follows pointer with spring physics
+</div>
+```
+
+## Signature
+
+```ts
+function useSpring(
+  source: number | string | Readable<number | string>,
+  options?: SpringOptions
+): Readable<number | string> & {
+  set: (v: number | string) => void
+  jump: (v: number | string) => void
+}
+```
+
+### Parameters
+
+<ParamField path="source" type="number | string | Readable<number | string>" required>
+  Initial value, a unit string like `"100px"`, or a readable store to follow. When a store is provided the spring subscribes to it and animates toward each new value automatically.
+</ParamField>
+
+<ParamField path="options" type="SpringOptions">
+  Spring physics configuration. All fields are optional.
+
+  <Expandable title="SpringOptions fields">
+    <ParamField path="stiffness" type="number" default="170">
+      Spring stiffness. Higher values produce snappier, faster motion.
+    </ParamField>
+    <ParamField path="damping" type="number" default="26">
+      Damping coefficient. Higher values reduce oscillation.
+    </ParamField>
+    <ParamField path="mass" type="number" default="1">
+      Mass of the object. Higher values make the spring feel heavier and slower.
+    </ParamField>
+    <ParamField path="restSpeed" type="number" default="0.01">
+      Velocity threshold below which the spring is considered settled.
+    </ParamField>
+    <ParamField path="restDelta" type="number" default="0.01">
+      Position delta threshold below which the spring is considered settled.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="spring" type="Readable<number | string> & { set, jump }">
+  A Svelte readable store plus two extra methods.
+
+  <Expandable title="Methods">
+    <ResponseField name="set(v)" type="(v: number | string) => void">
+      Animate toward a new target value using spring physics.
+    </ResponseField>
+    <ResponseField name="jump(v)" type="(v: number | string) => void">
+      Immediately set the value without animation, resetting velocity to zero.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Configuration
+
+Adjust the spring feel with the options object:
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  // Snappy: responds quickly with minimal overshoot
+  const fast = useSpring(0, { stiffness: 400, damping: 30 })
+
+  // Bouncy: oscillates before settling
+  const bouncy = useSpring(0, { stiffness: 200, damping: 10 })
+
+  // Heavy: slow and weighty
+  const heavy = useSpring(0, { stiffness: 100, damping: 20, mass: 3 })
+</script>
+```
+
+| Preset | stiffness | damping | mass | Character |
+|--------|-----------|---------|------|-----------|
+| Default | 170 | 26 | 1 | Balanced, natural |
+| Snappy | 400 | 30 | 1 | Quick, minimal overshoot |
+| Bouncy | 200 | 10 | 1 | Playful, oscillating |
+| Heavy | 100 | 20 | 3 | Slow, weighty |
+
+## Usage patterns
+
+### From an initial value
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const scale = useSpring(1)
+</script>
+
+<div
+  style="transform: scale({$scale})"
+  onpointerenter={() => scale.set(1.2)}
+  onpointerleave={() => scale.set(1)}
+>
+  Hover to scale
+</div>
+```
+
+### With unit strings
+
+`useSpring` parses unit strings and preserves the unit in its output:
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const rotation = useSpring('0deg', { stiffness: 200, damping: 15 })
+</script>
+
+<button onclick={() => rotation.set('180deg')}>
+  <div style="transform: rotate({$rotation})">Flip</div>
+</button>
+```
+
+### Following a store
+
+Pass any readable store as the source and the spring will track it:
+
+```svelte
+<script>
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // scaleX smoothly follows scroll progress
+  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+</script>
+
+<div
+  style="
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: #7C3AED; transform-origin: left;
+    transform: scaleX({$scaleX});
+  "
+/>
+```
+
+### Bounce animation
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const y = useSpring(0, { stiffness: 300, damping: 10, mass: 1 })
+  let bouncing = false
+
+  function bounce() {
+    if (bouncing) return
+    bouncing = true
+    y.set(-60)
+    setTimeout(() => {
+      y.set(0)
+      bouncing = false
+    }, 300)
+  }
+</script>
+
+<button
+  style="transform: translateY({$y}px); display: inline-block;"
+  onclick={bounce}
+>
+  Click to bounce
+</button>
+```
+
+### `jump` to reset without animation
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+
+  function reset() {
+    // Instantly snap back — no spring animation
+    x.jump(0)
+  }
+</script>
+
+<div style="transform: translateX({$x}px)"
+  onpointermove={(e) => x.set(e.clientX)}
+/>
+<button onclick={reset}>Reset</button>
+```
+
+### Momentum skew with `useVelocity`
+
+```svelte
+<script>
+  import { useSpring, useTransform, useVelocity } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0, { stiffness: 200, damping: 20 })
+  const xVelocity = useVelocity(x)
+  const skew = useTransform(xVelocity, [-1000, 0, 1000], [-20, 0, 20])
+</script>
+
+<svelte:window onpointermove={(e) => x.set(e.clientX)} />
+
+<div style="transform: translateX({$x}px) skewX({$skew}deg)">
+  Momentum skew
+</div>
+```
+
+## How it works
+
+`useSpring` implements Hooke's Law with damping:
+
+1. On each `requestAnimationFrame`, it computes spring force `F = -k * displacement` and damping force `F = -c * velocity`.
+2. Acceleration `a = (spring + damper) / mass` updates velocity, which updates position.
+3. The loop stops when both velocity and displacement fall below `restSpeed` and `restDelta`.
+4. When following a store, it subscribes and calls `.set()` on each emission.
+
+The RAF loop runs **only while the spring is in motion** and cancels when all subscribers unsubscribe.
+
+<Note>
+  `useSpring` is SSR-safe. On the server it returns a static readable store with no-op `set` and `jump` methods.
+</Note>
+
+## See also
+
+- [useScroll](/motion-values/use-scroll) — source for scroll-following springs
+- [useTransform](/motion-values/use-transform) — map spring values to visual ranges
+- [useVelocity](/motion-values/use-velocity) — track the velocity of a spring
+- [useMotionValueEvent](/utilities/use-motion-value-event) — run callbacks on spring changes

@@ -1,0 +1,283 @@
+---
+title: "Migrating from Framer Motion"
+description: "A practical guide for React developers migrating Framer Motion code to Svelte Motion."
+---
+
+Svelte Motion follows the same API philosophy as Framer Motion (Motion for React). Most React examples translate to Svelte with only syntax-level changes — no new animation concepts to learn.
+
+## Import differences
+
+<Tabs>
+  <Tab title="Framer Motion (React)">
+    ```tsx
+    import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
+    ```
+  </Tab>
+  <Tab title="Svelte Motion">
+    ```ts
+    import { motion, AnimatePresence, MotionConfig } from '@humanspeak/svelte-motion'
+    ```
+  </Tab>
+</Tabs>
+
+The `motion` object is identical — use `motion.div`, `motion.button`, `motion.svg`, and all standard HTML/SVG tags the same way.
+
+## Syntax differences
+
+The core props (`initial`, `animate`, `exit`, `transition`, `variants`, `whileHover`, `whileTap`, `whileFocus`, `whileInView`, drag props) are identical. The differences are Svelte vs React idioms.
+
+| Concept | Framer Motion (React) | Svelte Motion |
+| --- | --- | --- |
+| Event handlers | `onClick`, `onMouseEnter` | `onclick`, `onmouseenter` (lowercase DOM events) |
+| CSS classes | `className="foo"` | `class="foo"` |
+| Child content | `{children}` JSX prop | Svelte snippets (`{@render children?.()}`) or slot content |
+| Element refs | `const ref = useRef()` + `ref={ref}` | `bind:this={el}` or `ref={el}` prop |
+| State | `useState` | Svelte 5 `$state` rune |
+| Variants type | `Variants` from `framer-motion` | `Variants` from `@humanspeak/svelte-motion` |
+
+<Note>
+Svelte event handlers use lowercase DOM names (`onclick`, not `onClick`). This is a Svelte 5 convention, not specific to Svelte Motion.
+</Note>
+
+## Side-by-side examples
+
+### Basic animation
+
+<Tabs>
+  <Tab title="Framer Motion (React)">
+    ```tsx
+    import { motion } from 'framer-motion'
+
+    export function FadeIn() {
+      return (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          Hello world
+        </motion.div>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Svelte Motion">
+    ```svelte
+    <script lang="ts">
+      import { motion } from '@humanspeak/svelte-motion'
+    </script>
+
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      Hello world
+    </motion.div>
+    ```
+  </Tab>
+</Tabs>
+
+### Hover and tap gestures
+
+<Tabs>
+  <Tab title="Framer Motion (React)">
+    ```tsx
+    import { motion } from 'framer-motion'
+
+    export function Button({ onClick, children }) {
+      return (
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onClick}
+        >
+          {children}
+        </motion.button>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Svelte Motion">
+    ```svelte
+    <script lang="ts">
+      import { motion } from '@humanspeak/svelte-motion'
+
+      let { onclick, children } = $props()
+    </script>
+
+    <motion.button
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
+      {onclick}
+    >
+      {@render children?.()}
+    </motion.button>
+    ```
+  </Tab>
+</Tabs>
+
+### AnimatePresence with exit animations
+
+<Tabs>
+  <Tab title="Framer Motion (React)">
+    ```tsx
+    import { useState } from 'react'
+    import { motion, AnimatePresence } from 'framer-motion'
+
+    export function Modal() {
+      const [show, setShow] = useState(false)
+
+      return (
+        <>
+          <button onClick={() => setShow(true)}>Open</button>
+          <AnimatePresence mode="wait">
+            {show && (
+              <motion.div
+                key="modal"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.2 }}
+              >
+                Modal content
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Svelte Motion">
+    ```svelte
+    <script lang="ts">
+      import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+
+      let show = $state(false)
+    </script>
+
+    <button onclick={() => (show = true)}>Open</button>
+
+    <AnimatePresence mode="wait">
+      {#if show}
+        <motion.div
+          key="modal"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9 }}
+          transition={{ duration: 0.2 }}
+        >
+          Modal content
+        </motion.div>
+      {/if}
+    </AnimatePresence>
+    ```
+  </Tab>
+</Tabs>
+
+<Note>
+Direct children of `AnimatePresence` require a `key` prop. This mirrors Framer Motion's behavior.
+</Note>
+
+### Variants
+
+<Tabs>
+  <Tab title="Framer Motion (React)">
+    ```tsx
+    import { useState } from 'react'
+    import { motion, type Variants } from 'framer-motion'
+
+    const parent: Variants = {
+      open: { opacity: 1 },
+      closed: { opacity: 0 }
+    }
+
+    const child: Variants = {
+      open: { x: 0, opacity: 1 },
+      closed: { x: -16, opacity: 0 }
+    }
+
+    export function Menu() {
+      const [open, setOpen] = useState(false)
+
+      return (
+        <motion.ul
+          variants={parent}
+          initial="closed"
+          animate={open ? 'open' : 'closed'}
+        >
+          <motion.li variants={child}>Item A</motion.li>
+          <motion.li variants={child}>Item B</motion.li>
+        </motion.ul>
+      )
+    }
+    ```
+  </Tab>
+  <Tab title="Svelte Motion">
+    ```svelte
+    <script lang="ts">
+      import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+      let open = $state(false)
+
+      const parent: Variants = {
+        open: { opacity: 1 },
+        closed: { opacity: 0 }
+      }
+
+      const child: Variants = {
+        open: { x: 0, opacity: 1 },
+        closed: { x: -16, opacity: 0 }
+      }
+    </script>
+
+    <motion.ul
+      variants={parent}
+      initial="closed"
+      animate={open ? 'open' : 'closed'}
+    >
+      <motion.li variants={child}>Item A</motion.li>
+      <motion.li variants={child}>Item B</motion.li>
+    </motion.ul>
+    ```
+  </Tab>
+</Tabs>
+
+## Feature parity overview
+
+| Capability | Status |
+| --- | --- |
+| `initial` / `animate` / `transition` | Supported |
+| `exit` + `AnimatePresence` | Supported |
+| Variants with key resolution and inheritance | Supported |
+| `whileHover` / `whileTap` / `whileFocus` / `whileInView` | Supported |
+| Drag (`drag`, constraints, momentum, controls, callbacks) | Supported |
+| `AnimatePresence` modes (`sync`, `wait`, `popLayout`) | Supported |
+| Layout animations (`layout`, `layout="position"`) | Supported (single-element FLIP) |
+| `MotionConfig` | Partial — `transition` defaults only |
+| Motion values (`useSpring`, `useTransform`, `useTime`) | Partial — core hooks available, not full MotionValue API |
+| Shared layout (`layoutId`, `LayoutGroup`) | Not yet supported |
+| Pan gesture API (`whilePan`, `onPan*`) | Not yet supported |
+| `reducedMotion`, `features`, `transformPagePoint` | Not yet supported |
+| `whileInView` viewport options | Not yet supported |
+
+## Known gaps
+
+The following Framer Motion features are not yet available in Svelte Motion:
+
+<Warning>
+**Shared layout** — `layoutId` and `LayoutGroup` are not implemented. Single-element FLIP (`layout` prop) works, but cross-element shared transitions do not.
+</Warning>
+
+<Warning>
+**Pan gesture API** — `whilePan`, `onPan`, `onPanStart`, and `onPanEnd` are not available. Drag gestures are fully supported.
+</Warning>
+
+<Warning>
+**`MotionConfig` full parity** — Only `transition` defaults are read from `MotionConfig`. Props like `reducedMotion`, `features`, and `transformPagePoint` are not implemented.
+</Warning>
+
+<Warning>
+**`whileInView` viewport options** — The `viewport` prop (threshold, margin, once, root) is not yet supported. `whileInView` uses a fixed intersection threshold.
+</Warning>

@@ -1,0 +1,189 @@
+---
+title: "useMotionTemplate"
+description: "Tagged template literal that composes multiple readable stores into a single reactive string, updating whenever any input changes."
+---
+
+`useMotionTemplate` is a tagged template literal that combines multiple readable stores into one derived string store. When any input store changes, the output store recomputes automatically.
+
+```svelte
+<script>
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const blur = useSpring(0)
+  const filter = useMotionTemplate`blur(${blur}px)`
+</script>
+
+<div style="filter: {$filter}">Content</div>
+```
+
+## Signature
+
+```ts
+function useMotionTemplate(
+  strings: TemplateStringsArray,
+  ...values: Readable<number | string>[]
+): Readable<string>
+```
+
+### Parameters
+
+<ParamField path="strings" type="TemplateStringsArray">
+  The static string parts of the template literal. These are provided automatically by the JavaScript tagged template syntax — you do not pass this argument yourself.
+</ParamField>
+
+<ParamField path="values" type="Readable<number | string>[]">
+  Any number of readable stores to interpolate into the template. These are the expressions inside `${...}` in the template literal. Any store that satisfies the Svelte `Readable` contract is accepted — including `useMotionValue`, `useSpring`, `useTransform`, `useTime`, and `useVelocity`.
+</ParamField>
+
+### Returns
+
+<ResponseField name="Readable<string>" type="Readable<string>">
+  A derived readable store that emits the composed string. Subscribe with the `$` prefix in a Svelte template or call `.subscribe()` directly. The store recomputes whenever any input store changes.
+</ResponseField>
+
+## How it works
+
+`useMotionTemplate` uses Svelte's built-in `derived` store internally:
+
+1. The tagged template syntax splits your template into static `strings` parts and dynamic `values` stores.
+2. A `derived` store subscribes to all input stores.
+3. On any change, the derived store interleaves the static parts with the current values to produce the output string.
+4. Because it relies only on `derived` from `svelte/store`, it is SSR-safe — no browser APIs are required.
+
+## Examples
+
+### Building a `transform` string
+
+Compose individual motion values into a single CSS `transform`:
+
+```svelte
+<script lang="ts">
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+  const y = useSpring(0)
+  const scale = useSpring(1)
+
+  const transform = useMotionTemplate`translate(${x}px, ${y}px) scale(${scale})`
+</script>
+
+<div
+  style="transform: {$transform}"
+  onpointermove={(e) => { x.set(e.clientX - 200); y.set(e.clientY - 200) }}
+  onpointerenter={() => scale.set(1.2)}
+  onpointerleave={() => scale.set(1)}
+>
+  Move your pointer here
+</div>
+```
+
+### Building a `background` string with color motion values
+
+Animate individual HSL components and compose them into a `background` color string:
+
+```svelte
+<script lang="ts">
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const hue = useSpring(200)
+  const saturation = useSpring(70)
+  const lightness = useSpring(50)
+
+  const background = useMotionTemplate`hsl(${hue}, ${saturation}%, ${lightness}%)`
+</script>
+
+<div
+  style="background: {$background}; width: 200px; height: 200px"
+  onpointerenter={() => { hue.set(340); saturation.set(90); lightness.set(60) }}
+  onpointerleave={() => { hue.set(200); saturation.set(70); lightness.set(50) }}
+/>
+```
+
+### Dynamic CSS filter
+
+Combine `blur` and `brightness` into a filter chain:
+
+```svelte
+<script>
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const blur = useSpring(0)
+  const brightness = useSpring(1)
+  const filter = useMotionTemplate`blur(${blur}px) brightness(${brightness})`
+</script>
+
+<img
+  src="/images/photo.jpg"
+  alt="Filtered photo"
+  style="filter: {$filter}"
+  onpointerenter={() => { blur.set(4); brightness.set(1.3) }}
+  onpointerleave={() => { blur.set(0); brightness.set(1) }}
+/>
+```
+
+### Animated gradient with `useTime`
+
+Rotate a gradient using the elapsed time store:
+
+```svelte
+<script lang="ts">
+  import { useTime, useTransform, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+  const angle = useTransform(time, [0, 10000], [0, 360], { clamp: false })
+  const background = useMotionTemplate`linear-gradient(${angle}deg, #7C3AED, #ec4899)`
+</script>
+
+<div style="background: {$background}; width: 200px; height: 200px" />
+```
+
+### Reactive box-shadow
+
+```svelte
+<script>
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const offsetX = useSpring(0)
+  const offsetY = useSpring(4)
+  const blur = useSpring(12)
+  const shadow = useMotionTemplate`${offsetX}px ${offsetY}px ${blur}px rgba(0, 0, 0, 0.2)`
+</script>
+
+<div
+  style="box-shadow: {$shadow}; padding: 24px"
+  onpointerenter={() => { offsetX.set(4); offsetY.set(16); blur.set(24) }}
+  onpointerleave={() => { offsetX.set(0); offsetY.set(4); blur.set(12) }}
+>
+  Hover to lift
+</div>
+```
+
+## When to use `useMotionTemplate`
+
+`useMotionTemplate` is most useful when you need to combine several independent motion values into a single CSS property value. For a single reactive value, Svelte's built-in `{$store}` interpolation is sufficient:
+
+```svelte
+<!-- Single value — no need for useMotionTemplate -->
+<div style="opacity: {$opacity}" />
+
+<!-- Multiple values in one CSS string — useMotionTemplate shines here -->
+<div style="filter: {$filterTemplate}" />
+```
+
+<Tip>
+  Because `useMotionTemplate` returns a standard Svelte `Readable` store, you can pass it directly to another `useMotionTemplate`, pipe it through `useTransform`, or use it anywhere a readable store is expected.
+</Tip>
+
+## See also
+
+<CardGroup cols={3}>
+  <Card title="useSpring" icon="wave-sine" href="/motion-values/use-spring">
+    Physics-based animated store for interpolation inputs.
+  </Card>
+  <Card title="useTransform" icon="sliders" href="/motion-values/use-transform">
+    Map store values to a different range before composing.
+  </Card>
+  <Card title="styleString" icon="code" href="/utilities/style-string">
+    Build a complete inline style string from an object with auto units.
+  </Card>
+</CardGroup>

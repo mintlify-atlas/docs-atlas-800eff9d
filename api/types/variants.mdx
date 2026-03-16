@@ -1,0 +1,91 @@
+---
+title: "Variants"
+description: "Named animation states referenced by string keys on motion components."
+---
+
+## Type definition
+
+```typescript
+type Variants = Record<string, DOMKeyframesDefinition | undefined>
+```
+
+`Variants` is a plain object where each key is a named animation state and each value is a `DOMKeyframesDefinition` (or `undefined`). Motion components reference these keys via the `initial`, `animate`, and `exit` props.
+
+## How variant keys work
+
+When you pass a `variants` object to a motion component, you can reference any key by name in the `initial`, `animate`, and `exit` props instead of inline objects. The component resolves the key to the corresponding `DOMKeyframesDefinition` at runtime.
+
+```svelte
+<script>
+  import { motion } from '@humanspeak/svelte-motion'
+
+  const variants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -20 }
+  }
+</script>
+
+<motion.div
+  {variants}
+  initial="hidden"
+  animate="visible"
+  exit="exit"
+/>
+```
+
+## DOMKeyframesDefinition properties
+
+Each variant value is a `DOMKeyframesDefinition` from the `motion` package. Common properties:
+
+| Property | Type | Description |
+|---|---|---|
+| `opacity` | `number \| number[]` | Element opacity (0–1) |
+| `x` | `number \| string` | Horizontal translation |
+| `y` | `number \| string` | Vertical translation |
+| `scale` | `number \| number[]` | Uniform scale factor |
+| `scaleX` | `number \| number[]` | Horizontal scale |
+| `scaleY` | `number \| number[]` | Vertical scale |
+| `rotate` | `number \| string` | Rotation in degrees |
+| `backgroundColor` | `string` | CSS background color |
+| `color` | `string` | CSS text color |
+| `width` | `number \| string` | Element width |
+| `height` | `number \| string` | Element height |
+| `transition` | `AnimationOptions` | Per-variant transition override |
+
+## TypeScript usage
+
+```typescript
+import type { Variants } from '@humanspeak/svelte-motion'
+
+const cardVariants: Variants = {
+  offscreen: {
+    y: 300,
+    opacity: 0
+  },
+  onscreen: {
+    y: 0,
+    opacity: 1,
+    transition: {
+      type: 'spring',
+      bounce: 0.4,
+      duration: 0.8
+    }
+  }
+}
+```
+
+## Undefined variant values
+
+A variant key may be `undefined`. This lets you conditionally disable a named state without restructuring the object:
+
+```typescript
+const variants: Variants = {
+  active: { scale: 1.1 },
+  inactive: isEnabled ? { scale: 1 } : undefined
+}
+```
+
+<Note>
+Variant keys are plain strings — there are no reserved names. Choose names that reflect the conceptual state of the element (e.g. `"open"`, `"closed"`, `"hidden"`, `"visible"`).
+</Note>

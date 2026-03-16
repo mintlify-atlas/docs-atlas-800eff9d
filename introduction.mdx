@@ -1,0 +1,91 @@
+---
+title: "Introduction"
+description: "Svelte Motion brings Framer Motion-style animations to Svelte 5 — declarative motion components, gestures, variants, exit animations, layout animation, and utility hooks."
+---
+
+# Svelte Motion
+
+**Svelte Motion** is a Framer Motion-compatible animation library for Svelte 5. It provides `motion.<tag>` components, declarative animation props, gesture recognizers, presence orchestration, layout animations, and composable motion values — all with an API designed to match Motion for React so that existing examples translate with minimal changes.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get a working animation in under 2 minutes
+  </Card>
+  <Card title="motion components" icon="sparkles" href="/concepts/motion-components">
+    Learn about the core motion.&lt;tag&gt; API
+  </Card>
+  <Card title="Gestures" icon="hand-pointer" href="/gestures/overview">
+    Hover, tap, focus, drag, and in-view
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/motion">
+    Full prop and type reference
+  </Card>
+</CardGroup>
+
+## Why Svelte Motion?
+
+Svelte gives you reactive, compiled UIs with excellent performance. Svelte Motion extends that with a rich animation layer:
+
+- **Framer Motion API parity** — React Motion examples translate to Svelte with only syntax-level changes. `initial`, `animate`, `exit`, `transition`, `variants`, gesture props — all work the same way.
+- **Hardware-accelerated animations** — Built on top of the [`motion`](https://motion.dev) package for native browser animations where possible.
+- **Gesture system** — Cross-device hover, tap, focus, drag, and in-view recognizers that work reliably on touch and pointer devices.
+- **Exit animations** — `AnimatePresence` coordinates exit animations when elements are removed from the DOM.
+- **Layout FLIP** — Animate between layout changes with the `layout` prop using FLIP technique.
+- **Motion values** — Compose reactive values with `useSpring`, `useTransform`, `useTime`, and more.
+- **Full SSR support** — Initial visual state renders server-side; hydration is flicker-free.
+
+## Feature overview
+
+| Capability | Status |
+|---|---|
+| `initial` / `animate` / `transition` | Supported |
+| `variants` (string keys + inheritance) | Supported |
+| `whileHover` / `whileTap` / `whileFocus` / `whileInView` | Supported |
+| Drag (`drag`, constraints, momentum, controls, callbacks) | Supported |
+| `AnimatePresence` (`initial`, `mode`, `onExitComplete`) | Supported |
+| Layout (`layout`, `layout="position"`) | Supported (single-element FLIP) |
+| Shared layout (`layoutId`) | Supported |
+| Motion values (`useSpring`, `useTransform`, etc.) | Supported |
+| SSR rendering | Supported |
+| Pan gesture API (`whilePan`, `onPan*`) | Not yet supported |
+| `MotionConfig` beyond `transition` | Partial |
+| `reducedMotion`, `features`, `transformPagePoint` | Not yet supported |
+
+## Installation
+
+```bash npm
+npm install @humanspeak/svelte-motion
+```
+
+```bash pnpm
+pnpm add @humanspeak/svelte-motion
+```
+
+```bash yarn
+yarn add @humanspeak/svelte-motion
+```
+
+## Quick example
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button
+  initial={{ opacity: 0, scale: 0.9 }}
+  animate={{ opacity: 1, scale: 1 }}
+  whileHover={{ scale: 1.05 }}
+  whileTap={{ scale: 0.97 }}
+  transition={{ duration: 0.2 }}
+>
+  Click me
+</motion.button>
+```
+
+## Package info
+
+- **Package**: [`@humanspeak/svelte-motion`](https://www.npmjs.com/package/@humanspeak/svelte-motion)
+- **Peer dependency**: Svelte 5
+- **License**: MIT
+- **Source**: [github.com/humanspeak/svelte-motion](https://github.com/humanspeak/svelte-motion)

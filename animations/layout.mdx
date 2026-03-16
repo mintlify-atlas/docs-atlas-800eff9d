@@ -1,0 +1,235 @@
+---
+title: "Layout Animations"
+description: "Animate elements smoothly between positions and sizes using FLIP and shared layout with layoutId."
+---
+
+Layout animations let you animate an element's position or size change without manually tracking coordinates. There are two props:
+
+<CardGroup cols={2}>
+  <Card title="layout" icon="arrows-maximize">
+    Animate a single element when its own bounding rect changes — triggered by DOM mutations, class changes, or sibling reordering.
+  </Card>
+  <Card title="layoutId" icon="link">
+    Animate between two completely different elements that share the same identifier. When one unmounts and another with the same `layoutId` mounts, the new element animates from the old one's last position.
+  </Card>
+</CardGroup>
+
+## How FLIP works
+
+FLIP (First, Last, Invert, Play) is the technique used internally:
+
+<Steps>
+  <Step title="First">
+    The element's bounding rect is captured before the layout change.
+  </Step>
+  <Step title="Last">
+    The DOM mutation happens and the element settles at its new position.
+  </Step>
+  <Step title="Invert">
+    A CSS transform is immediately applied to make the element look like it is still in its old position.
+  </Step>
+  <Step title="Play">
+    The transform is animated back to `identity` (no transform), so the element appears to glide to its new position.
+  </Step>
+</Steps>
+
+Because only CSS `transform` is animated, layout animations are GPU-composited and do not trigger additional reflows.
+
+## `layout` prop
+
+Add `layout` to any motion element to opt it in to FLIP layout animation. Svelte Motion observes size changes (`ResizeObserver`) and sibling mutations (`MutationObserver`) and runs the animation automatically.
+
+```svelte
+<motion.div layout>
+  This element animates whenever its bounding rect changes.
+</motion.div>
+```
+
+### `layout` vs `layout="position"`
+
+| Value | What animates |
+|-------|---------------|
+| `layout` (or `layout={true}`) | Translate **and** scale (full FLIP) |
+| `layout="position"` | Translate only — no scale correction |
+
+Use `layout="position"` when you want the element to glide to a new position but you do not want it to stretch or shrink:
+
+```svelte
+<!-- Full FLIP: element moves and resizes smoothly -->
+<motion.div layout />
+
+<!-- Position only: element moves but does not scale -->
+<motion.div layout="position" />
+```
+
+### Reordering a list
+
+The most common use-case for `layout` is animating list reordering. Each item observes its sibling list and animates whenever the order changes:
+
+```svelte
+<script lang="ts">
+  import { motion, styleString } from '@humanspeak/svelte-motion'
+
+  let items = $state(['#ff0088', '#dd00ee', '#9911ff', '#0d63f8'])
+
+  function shuffle() {
+    items = [...items].sort(() => Math.random() - 0.5)
+  }
+
+  const spring = { type: 'spring' as const, damping: 20, stiffness: 300 }
+</script>
+
+<button onclick={shuffle}>Shuffle</button>
+
+<motion.ul style={styleString(() => ({ display: 'flex', gap: '10px', listStyle: 'none', padding: 0 }))}>
+  {#each items as color (color)}
+    <motion.li
+      layout
+      transition={spring}
+      style={styleString(() => ({ width: 100, height: 100, borderRadius: '10px', backgroundColor: color }))}
+    />
+  {/each}
+</motion.ul>
+```
+
+### Toggling between two layouts
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+
+  let expanded = $state(false)
+</script>
+
+<motion.div
+  layout
+  onclick={() => (expanded = !expanded)}
+  style={expanded
+    ? 'width: 300px; height: 200px; border-radius: 8px; background: royalblue;'
+    : 'width: 100px; height: 100px; border-radius: 50%; background: royalblue;'}
+  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+/>
+```
+
+Because only a CSS class or inline style changes, the element triggers a layout observation and FLIP-animates between the two shapes.
+
+## `layoutId` — shared layout animations
+
+`layoutId` connects two elements that are rendered at different times or in different parts of the tree. When element A with `layoutId="foo"` unmounts and element B with `layoutId="foo"` mounts, B FLIP-animates from A's last known rect.
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+
+  let selectedTab = $state(0)
+  const tabs = ['Home', 'About', 'Contact']
+</script>
+
+{#each tabs as tab, i (tab)}
+  <button onclick={() => (selectedTab = i)} style="position: relative;">
+    {tab}
+    <AnimatePresence>
+      {#if selectedTab === i}
+        <motion.div
+          key="underline"
+          layoutId="underline"
+          style="position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: royalblue;"
+          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        />
+      {/if}
+    </AnimatePresence>
+  </button>
+{/each}
+```
+
+Each time a different tab is selected, the previous `motion.div` unmounts (capturing its rect) and the new one mounts (reading the stored rect and animating from it). The result is a sliding underline indicator.
+
+### How `layoutId` coordinates
+
+1. Only one element with a given `layoutId` should be mounted at any time.
+2. When the element unmounts, its `DOMRect` and `transition` are stored in a module-level registry.
+3. When another element with the same `layoutId` mounts, it reads and **removes** that entry from the registry (one-shot).
+4. A FLIP animation runs from the stored rect to the new element's natural position.
+5. The `transition` prop on the new element controls the animation timing.
+
+<Note>
+  `layoutId` works best when the element is inside `AnimatePresence`. The presence wrapper coordinates the mount/unmount timing so the registry handoff is reliable.
+</Note>
+
+### Shared layout between cards
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+
+  const items = [
+    { id: 'a', label: 'Card A', color: '#ff0088' },
+    { id: 'b', label: 'Card B', color: '#0088ff' },
+    { id: 'c', label: 'Card C', color: '#00cc88' }
+  ]
+
+  let selected = $state<string | null>(null)
+</script>
+
+<div style="display: flex; gap: 12px;">
+  {#each items as item (item.id)}
+    <AnimatePresence>
+      {#if selected !== item.id}
+        <motion.div
+          key={item.id}
+          layoutId={item.id}
+          onclick={() => (selected = item.id)}
+          style="width: 100px; height: 100px; border-radius: 10px; background: {item.color}; cursor: pointer;"
+          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+        />
+      {/if}
+    </AnimatePresence>
+  {/each}
+</div>
+
+<AnimatePresence>
+  {#if selected}
+    <motion.div
+      key="detail"
+      layoutId={selected}
+      onclick={() => (selected = null)}
+      style="position: fixed; inset: 0; margin: auto; width: 300px; height: 300px; border-radius: 20px; background: {items.find(i => i.id === selected)?.color}; cursor: pointer;"
+      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+## Customising layout transition
+
+The `transition` prop on a motion element controls the FLIP animation timing. Spring transitions are recommended:
+
+```svelte
+<motion.div
+  layout
+  transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+/>
+```
+
+For a more linear feel:
+
+```svelte
+<motion.div
+  layout
+  transition={{ duration: 0.3, ease: 'easeInOut' }}
+/>
+```
+
+## API reference
+
+<ParamField body="layout" type="boolean | 'position'">
+  Enable FLIP layout animation. `true` animates translate and scale. `'position'` animates translate only (no scale correction). Omitting this prop or setting it to `false` disables layout animation.
+</ParamField>
+
+<ParamField body="layoutId" type="string">
+  A shared identifier. When one element with this `layoutId` unmounts and another mounts, the incoming element FLIP-animates from the outgoing element's last position. Use inside `AnimatePresence` for reliable coordination.
+</ParamField>
+
+<Note>
+  The full shared layout group API (`LayoutGroup`) is not implemented. `layoutId` uses a module-level singleton registry, meaning IDs are global across the page. Choose unique identifiers to avoid cross-component collisions.
+</Note>

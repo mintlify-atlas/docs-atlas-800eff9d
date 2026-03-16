@@ -1,0 +1,71 @@
+---
+title: "useMotionValueEvent"
+description: "Subscribes to a Svelte store and fires a callback on every change, skipping the initial synchronous emission."
+---
+
+## Signature
+
+```typescript
+function useMotionValueEvent<T>(
+  store: Readable<T>,
+  event: 'change',
+  callback: (latest: T) => void
+): () => void
+```
+
+## Parameters
+
+<ParamField path="store" type="Readable<T>" required>
+  A readable Svelte store to observe — typically a `MotionValue`, spring, or other animated store.
+</ParamField>
+
+<ParamField path="event" type="'change'" required>
+  The event type to listen for. Currently only `'change'` is supported.
+</ParamField>
+
+<ParamField path="callback" type="(latest: T) => void" required>
+  Invoked with the latest value on each change. Skips the initial synchronous emission that Svelte stores produce on subscribe.
+</ParamField>
+
+## Return value
+
+<ResponseField name="unsubscribe" type="() => void">
+  Unsubscribes from the store. Call in `onDestroy` or return from a `$effect` for automatic cleanup.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const x = useSpring(0)
+
+  const unsub = useMotionValueEvent(x, 'change', (latest) => {
+    console.log('x changed to', latest)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+**Using inside `$effect`:**
+
+```svelte
+<script>
+  import { useMotionValueEvent, useMotionValue } from '@humanspeak/svelte-motion'
+
+  const opacity = useMotionValue(0)
+
+  $effect(() => {
+    return useMotionValueEvent(opacity, 'change', (v) => {
+      if (v >= 1) console.log('fully visible')
+    })
+  })
+</script>
+```
+
+<Note>
+Unlike a raw `store.subscribe`, `useMotionValueEvent` skips the first synchronous call. This means `callback` is only invoked when the value actually changes after subscription.
+</Note>

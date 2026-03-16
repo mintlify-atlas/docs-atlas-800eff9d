@@ -1,0 +1,77 @@
+---
+title: "Easing functions"
+description: "Standard easing functions and cubic bezier factory re-exported from the motion package."
+---
+
+All easing functions are re-exported from the `motion` package.
+
+```typescript
+import {
+  easeIn,
+  easeOut,
+  easeInOut,
+  backIn,
+  backOut,
+  backInOut,
+  circIn,
+  circOut,
+  circInOut,
+  anticipate,
+  cubicBezier
+} from '@humanspeak/svelte-motion'
+```
+
+Easing functions have the signature `(t: number) => number` where `t` is progress from `0` to `1`. They can be passed to the `ease` option in any `transition` prop or `animate` call.
+
+---
+
+## Reference table
+
+| Function | Behavior |
+|---|---|
+| `easeIn` | Starts slow, accelerates toward the end |
+| `easeOut` | Starts fast, decelerates toward the end |
+| `easeInOut` | Slow at both ends, fast in the middle |
+| `backIn` | Slight pullback at the start before moving forward |
+| `backOut` | Overshoots the target then settles |
+| `backInOut` | Pullback at start and overshoot at end |
+| `circIn` | Circular acceleration curve, abrupt start |
+| `circOut` | Circular deceleration curve, abrupt end |
+| `circInOut` | Circular curve on both ends |
+| `anticipate` | Pulls back before moving, lands without overshoot |
+| `cubicBezier(x1, y1, x2, y2)` | Custom cubic bezier — returns an easing function |
+
+---
+
+## cubicBezier
+
+Creates a custom easing function from four cubic bezier control point values, matching the CSS `cubic-bezier()` syntax.
+
+```typescript
+cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number
+```
+
+```typescript
+import { cubicBezier } from '@humanspeak/svelte-motion'
+
+const customEase = cubicBezier(0.22, 1, 0.36, 1)
+
+// Use in a transition
+// transition={{ ease: customEase, duration: 0.6 }}
+```
+
+---
+
+## Usage example
+
+```svelte
+<script>
+  import { motion, easeOut } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5, ease: easeOut }}
+/>
+```

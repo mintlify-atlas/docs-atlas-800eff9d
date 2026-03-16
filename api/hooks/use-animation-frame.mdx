@@ -1,0 +1,53 @@
+---
+title: "useAnimationFrame"
+description: "Runs a callback on every animation frame with the current high-resolution timestamp."
+---
+
+## Signature
+
+```typescript
+function useAnimationFrame(
+  callback: (time: DOMHighResTimeStamp) => void
+): () => void
+```
+
+## Parameters
+
+<ParamField path="callback" type="(time: DOMHighResTimeStamp) => void" required>
+  Function invoked once per animation frame. Receives the `DOMHighResTimeStamp` from `requestAnimationFrame` — the time elapsed since the time origin (not since mount).
+</ParamField>
+
+## Return value
+
+<ResponseField name="cleanup" type="() => void">
+  Cancels the animation loop. Call this inside `$effect` cleanup or `onDestroy`.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let ref
+
+  $effect(() => {
+    return useAnimationFrame((t) => {
+      if (!ref) return
+      const rotate = Math.sin(t / 10000) * 200
+      const y = (1 + Math.sin(t / 1000)) * -50
+      ref.style.transform = `translateY(${y}px) rotateX(${rotate}deg) rotateY(${rotate}deg)`
+    })
+  })
+</script>
+
+<div bind:this={ref}>Animated content</div>
+```
+
+<Note>
+The returned cleanup function must be called to stop the loop. Inside a Svelte `$effect`, returning it is sufficient — Svelte calls it automatically on re-run and teardown.
+</Note>
+
+<Note>
+`useAnimationFrame` is SSR-safe. On the server it returns a no-op cleanup function and starts no timers.
+</Note>

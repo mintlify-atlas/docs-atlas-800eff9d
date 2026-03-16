@@ -1,0 +1,78 @@
+---
+title: "useSpring"
+description: "Creates a spring-animated Svelte store that smoothly follows a target value using configurable spring physics."
+---
+
+## Signature
+
+```typescript
+function useSpring(
+  source: number | string | Readable<number | string>,
+  options?: SpringOptions
+): Readable<number | string> & {
+  set: (v: number | string) => void
+  jump: (v: number | string) => void
+}
+```
+
+## Parameters
+
+<ParamField path="source" type="number | string | Readable<number | string>" required>
+  The initial value or a source store to follow. When a readable store is provided, the spring automatically tracks it. Supports unit strings such as `"100px"` or `"50vh"`.
+</ParamField>
+
+<ParamField path="options" type="SpringOptions">
+  Spring physics configuration.
+
+  <Expandable title="SpringOptions fields">
+    <ParamField path="stiffness" type="number" default="170">
+      Spring stiffness. Higher values produce a snappier animation.
+    </ParamField>
+    <ParamField path="damping" type="number" default="26">
+      Spring damping. Higher values reduce oscillation.
+    </ParamField>
+    <ParamField path="mass" type="number" default="1">
+      Mass of the simulated object.
+    </ParamField>
+    <ParamField path="restDelta" type="number" default="0.01">
+      Absolute position delta threshold for settling.
+    </ParamField>
+    <ParamField path="restSpeed" type="number" default="0.01">
+      Velocity magnitude threshold for settling.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Return value
+
+<ResponseField name="subscribe" type="(run: (value: number | string) => void) => () => void">
+  Svelte store `subscribe` method.
+</ResponseField>
+
+<ResponseField name="set" type="(v: number | string) => void">
+  Animate toward a new target value using spring physics.
+</ResponseField>
+
+<ResponseField name="jump" type="(v: number | string) => void">
+  Immediately set the value without animation, resetting velocity.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { motion, useMotionValue, useSpring } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const springX = useSpring(x, { stiffness: 300, damping: 30 })
+</script>
+
+<motion.div
+  style="transform: translateX({$springX}px);"
+  onmousemove={(e) => x.set(e.clientX - 25)}
+/>
+```
+
+<Note>
+The spring is SSR-safe. On the server it returns a static store with no-op `set` and `jump` methods.
+</Note>

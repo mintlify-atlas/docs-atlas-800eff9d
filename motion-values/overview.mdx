@@ -1,0 +1,191 @@
+---
+title: "Motion values overview"
+description: "Reactive stores that track and drive animation values outside Svelte's render cycle."
+---
+
+Motion values are reactive Svelte stores that track the state and velocity of animating values. Unlike regular Svelte reactive variables, motion values update on every animation frame without triggering component re-renders — which keeps your animations smooth and your component tree stable.
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+</script>
+
+<div
+  style="transform: translateX({$x}px)"
+  onpointermove={(e) => x.set(e.clientX)}
+>
+  Follows pointer with spring physics
+</div>
+```
+
+## What makes them different
+
+A regular Svelte reactive variable triggers a re-render when it changes:
+
+```svelte
+<script>
+  // Every change schedules a component update
+  let x = $state(0)
+</script>
+```
+
+A motion value updates its subscribers directly, bypassing Svelte's scheduler:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  // Updates propagate without re-rendering the component
+  const x = useMotionValue(0)
+</script>
+```
+
+For animations that run at 60 fps, this matters. Sixty component re-renders per second is expensive; sixty direct DOM style updates is not.
+
+## Reading with `$` syntax
+
+All motion values are standard Svelte `Readable` stores. Use the `$` prefix to read them reactively in templates:
+
+```svelte
+<div style="transform: translateX({$x}px) opacity: {$opacity}">
+  {$x}
+</div>
+```
+
+You can also call `.get()` to read the current value imperatively, without subscribing:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+
+  function handleClick() {
+    // Read the current value synchronously
+    console.log('x is', x.get())
+  }
+</script>
+```
+
+## Composing motion values
+
+Motion values become powerful when you chain them. Pass one as the source for another:
+
+```svelte
+<script>
+  import { useSpring, useTransform, useVelocity } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+
+  // Derive opacity from x position
+  const opacity = useTransform(x, [0, 300], [0, 1])
+
+  // Derive skew from how fast x is moving
+  const xVelocity = useVelocity(x)
+  const skew = useTransform(xVelocity, [-1000, 0, 1000], [-20, 0, 20])
+</script>
+
+<div
+  style="
+    transform: translateX({$x}px) skewX({$skew}deg);
+    opacity: {$opacity};
+  "
+  onpointermove={(e) => x.set(e.clientX)}
+>
+  Composed motion values
+</div>
+```
+
+## Common patterns
+
+**Animate based on scroll** — link visual properties to how far the user has scrolled:
+
+```svelte
+<script>
+  import { useScroll, useTransform, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  const scaleX = useSpring(scrollYProgress)
+</script>
+
+<div style="transform: scaleX({$scaleX}); transform-origin: left" />
+```
+
+**Animate based on time** — drive looping animations from elapsed milliseconds:
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div style="transform: rotate({$rotate}deg)">↻</div>
+```
+
+**Animate based on user input** — respond to pointer, drag, or form input:
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+
+  const scale = useSpring(1, { stiffness: 300, damping: 20 })
+</script>
+
+<div
+  style="transform: scale({$scale})"
+  onpointerenter={() => scale.set(1.15)}
+  onpointerleave={() => scale.set(1)}
+>
+  Hover me
+</div>
+```
+
+## When to use motion values vs animate props
+
+Use the `animate` prop when you want to transition between discrete states:
+
+```svelte
+<motion.div animate={{ opacity: isVisible ? 1 : 0 }} />
+```
+
+Use motion values when you need:
+
+- **Continuous updates** — values that change every frame (scroll, time, pointer position)
+- **Derived chains** — one value computed from another
+- **Imperative reads** — check the current value without subscribing
+- **Fine-grained control** — set exact values in event handlers without re-rendering
+
+## SSR safety
+
+All motion value hooks are SSR-safe. On the server they return static stores with the initial value and no-op methods. No timers or `requestAnimationFrame` calls are made.
+
+<Note>
+  Shared timelines created with `useTime(id)` are also cleared on HMR dispose, so hot reloads in development start fresh.
+</Note>
+
+## Available hooks
+
+<CardGroup cols={2}>
+  <Card title="useMotionValue" icon="circle-dot" href="/motion-values/use-motion-value">
+    Create a plain motion value store you control with `.get()` and `.set()`.
+  </Card>
+  <Card title="useSpring" icon="wave-sine" href="/motion-values/use-spring">
+    Animate values with spring physics — configurable stiffness, damping, and mass.
+  </Card>
+  <Card title="useTransform" icon="arrow-right-arrow-left" href="/motion-values/use-transform">
+    Map a source value across input/output ranges or derive from multiple stores.
+  </Card>
+  <Card title="useTime" icon="clock" href="/motion-values/use-time">
+    Reactive elapsed-time store that ticks every animation frame.
+  </Card>
+  <Card title="useVelocity" icon="gauge" href="/motion-values/use-velocity">
+    Derive the velocity of any motion value store.
+  </Card>
+  <Card title="useScroll" icon="arrow-down-to-line" href="/motion-values/use-scroll">
+    Track scroll position and progress for scroll-driven animations.
+  </Card>
+</CardGroup>

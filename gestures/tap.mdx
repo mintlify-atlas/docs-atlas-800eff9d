@@ -1,0 +1,109 @@
+---
+title: "Tap"
+description: "Animate elements on press, with keyboard accessibility for Enter and Space keys."
+---
+
+The `whileTap` prop animates a `motion.*` element while it is being pressed, then returns to baseline when released. Tap gestures work with pointer events and are also fully keyboard accessible.
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button whileTap={{ scale: 0.95 }}>
+    Press me
+</motion.button>
+```
+
+## Keyboard accessibility
+
+Tap animations are triggered by keyboard input as well as pointer events:
+
+- **Enter** key — handled via `motion-dom`'s `press()` primitive
+- **Space** key — supplemental listener added by Svelte Motion
+
+This ensures users navigating with a keyboard see the same visual feedback as mouse or touch users.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<!-- Tab to this button, then press Space or Enter to see the tap animation -->
+<motion.button
+    whileTap={{ scale: 0.94, backgroundColor: '#4f46e5' }}
+    style="padding: 0.75rem 1.5rem; border-radius: 8px;"
+>
+    Keyboard accessible button
+</motion.button>
+```
+
+<Tip>
+  When combining `whileHover` and `whileTap`, Svelte Motion correctly reapplies the hover state after a successful tap if the pointer is still over the element.
+</Tip>
+
+## With callbacks
+
+Three callbacks let you react to different stages of the tap lifecycle:
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let status = $state('idle')
+</script>
+
+<motion.button
+    whileTap={{ scale: 0.95 }}
+    onTapStart={() => (status = 'pressing')}
+    onTap={() => (status = 'tapped')}
+    onTapCancel={() => (status = 'cancelled')}
+>
+    Status: {status}
+</motion.button>
+```
+
+<Note>
+  `onTapCancel` fires when a `pointercancel` event is received — for example, when the pointer moves off the element before release, or when the browser takes over the gesture (e.g., scroll).
+</Note>
+
+## Combining with hover
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button
+    initial={{ scale: 1 }}
+    whileHover={{ scale: 1.05, transition: { duration: 0.12 } }}
+    whileTap={{ scale: 0.96 }}
+    style="padding: 0.75rem 2rem; border-radius: 8px; background: #6366f1; color: white;"
+>
+    Hover and press me
+</motion.button>
+```
+
+## API reference
+
+<ParamField path="props.whileTap" type="object">
+  Animation target applied while the element is being pressed. Accepts any animatable CSS property.
+
+  ```svelte
+  <motion.button whileTap={{ scale: 0.95 }} />
+  ```
+</ParamField>
+
+<ParamField path="props.onTapStart" type="() => void">
+  Callback fired when a tap gesture starts (`pointerdown` is recognized, or Enter/Space key is pressed).
+</ParamField>
+
+<ParamField path="props.onTap" type="() => void">
+  Callback fired when a tap gesture completes successfully (`pointerup` while pointer is over the element, or key release).
+</ParamField>
+
+<ParamField path="props.onTapCancel" type="() => void">
+  Callback fired when a tap gesture is cancelled — for example, when the pointer leaves the element before release, or when a `pointercancel` event is fired.
+</ParamField>

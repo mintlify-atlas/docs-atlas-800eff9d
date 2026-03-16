@@ -1,0 +1,184 @@
+---
+title: "Animation functions"
+description: "Imperative animation and interaction functions re-exported from the motion package."
+---
+
+These functions are re-exported directly from the `motion` package. Import them from `@humanspeak/svelte-motion` for convenience.
+
+```typescript
+import {
+  animate,
+  stagger,
+  hover,
+  press,
+  scroll,
+  inView,
+  delay,
+  transform
+} from '@humanspeak/svelte-motion'
+```
+
+---
+
+## animate
+
+Imperatively animate one or more elements or values.
+
+```typescript
+animate(target, keyframes, options?)
+```
+
+Targets can be a CSS selector string, an `HTMLElement`, a `NodeList`, or an array of elements. Returns an animation controller with `.play()`, `.pause()`, `.stop()`, `.then()`, and `.finished` promise.
+
+```typescript
+import { animate } from '@humanspeak/svelte-motion'
+
+// Animate an element
+animate('#box', { opacity: [0, 1], y: [20, 0] }, { duration: 0.5 })
+
+// Animate a plain value
+const controls = animate(0, 100, {
+  duration: 1,
+  onUpdate: (v) => console.log(v)
+})
+```
+
+---
+
+## stagger
+
+Generates staggered delay offsets for animating lists of elements.
+
+```typescript
+stagger(duration, options?)
+```
+
+Pass `stagger(...)` as the `delay` option in `animate` to apply incremental delays across each element in a target list.
+
+```typescript
+import { animate, stagger } from '@humanspeak/svelte-motion'
+
+animate('li', { opacity: [0, 1], y: [20, 0] }, { delay: stagger(0.05) })
+```
+
+---
+
+## hover
+
+Imperatively attach hover enter/exit callbacks to an element.
+
+```typescript
+hover(element, onHoverStart, options?)
+```
+
+Returns a cleanup function. Call it to remove the listeners.
+
+```typescript
+import { hover } from '@humanspeak/svelte-motion'
+
+const stop = hover('#button', (el) => {
+  animate(el, { scale: 1.1 })
+  return () => animate(el, { scale: 1 })
+})
+```
+
+---
+
+## press
+
+Imperatively attach press start/end callbacks to an element.
+
+```typescript
+press(element, onPressStart, options?)
+```
+
+Returns a cleanup function.
+
+```typescript
+import { press } from '@humanspeak/svelte-motion'
+
+const stop = press('#button', (el) => {
+  animate(el, { scale: 0.95 })
+  return () => animate(el, { scale: 1 })
+})
+```
+
+---
+
+## scroll
+
+Scroll observer that fires a callback as the page or an element scrolls.
+
+```typescript
+scroll(callback, options?)
+```
+
+Returns a cleanup function. The callback receives the current scroll progress (0–1) and a full `ScrollInfo` object.
+
+```typescript
+import { scroll, animate } from '@humanspeak/svelte-motion'
+
+const stop = scroll(
+  animate('#progress-bar', { scaleX: [0, 1] }),
+  { axis: 'y' }
+)
+```
+
+---
+
+## inView
+
+Intersection observer that fires when an element enters or leaves the viewport.
+
+```typescript
+inView(element, onEnter, options?)
+```
+
+The `onEnter` callback may return an `onLeave` callback. Returns a cleanup function.
+
+```typescript
+import { inView, animate } from '@humanspeak/svelte-motion'
+
+inView('#card', (el) => {
+  animate(el, { opacity: [0, 1], y: [20, 0] })
+})
+```
+
+---
+
+## delay
+
+Returns a promise that resolves after a specified number of seconds.
+
+```typescript
+delay(seconds: number): Promise<void>
+```
+
+```typescript
+import { animate, delay } from '@humanspeak/svelte-motion'
+
+await delay(1)
+animate('#box', { opacity: 1 })
+```
+
+---
+
+## transform
+
+Synchronously maps an input value across input/output ranges. Unlike `useTransform`, this is a plain function — not a store.
+
+```typescript
+transform(value, inputRange, outputRange)
+transform(inputRange, outputRange) // returns a reusable transformer function
+```
+
+```typescript
+import { transform } from '@humanspeak/svelte-motion'
+
+// Direct mapping
+const opacity = transform(0.5, [0, 1], [0, 100]) // → 50
+
+// Reusable transformer
+const toOpacity = transform([0, 1], [0, 100])
+toOpacity(0.25) // → 25
+```

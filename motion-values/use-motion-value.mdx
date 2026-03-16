@@ -1,0 +1,250 @@
+---
+title: "useMotionValue"
+description: "Create a plain reactive store you can read and write imperatively, compatible with Svelte's store contract."
+---
+
+`useMotionValue` creates a motion value — a reactive store that you can read with `.get()`, write with `.set()`, and subscribe to with the `$` prefix. Unlike `useSpring`, it updates instantly with no animation.
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+</script>
+
+<div
+  style="transform: translateX({$x}px)"
+  onpointermove={(e) => x.set(e.clientX)}
+>
+  Follows pointer instantly
+</div>
+```
+
+## Signature
+
+```ts
+function useMotionValue<T = number>(initial: T): MotionValue<T>
+```
+
+### Parameters
+
+<ParamField path="initial" type="T" required>
+  The initial value of the store. Defaults to `number` but accepts any type via the generic parameter.
+</ParamField>
+
+### Returns
+
+<ResponseField name="MotionValue<T>" type="Readable<T> & { set(v: T): void; get(): T }">
+  A store that implements Svelte's `Readable` interface plus two extra methods.
+
+  <Expandable title="MotionValue type definition">
+    ```ts
+    type MotionValue<T = number> = Readable<T> & {
+      set: (v: T) => void
+      get: () => T
+    }
+    ```
+  </Expandable>
+</ResponseField>
+
+## Methods
+
+### `.get()`
+
+Returns the current value synchronously, without subscribing:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(100)
+
+  // Read without setting up a subscription
+  console.log(x.get()) // 100
+</script>
+```
+
+This is useful inside event handlers, where you need a snapshot of the value at a specific moment.
+
+### `.set(value)`
+
+Updates the value and notifies all subscribers immediately:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const opacity = useMotionValue(1)
+
+  function hide() {
+    opacity.set(0) // Subscribers update synchronously
+  }
+</script>
+```
+
+## Subscribing with `$` syntax
+
+Because `MotionValue` satisfies Svelte's `Readable` contract, you can use it anywhere a store is expected:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+</script>
+
+<!-- Reactive binding in template -->
+<p>x = {$x}</p>
+
+<!-- Inline style -->
+<div style="transform: translateX({$x}px)" />
+```
+
+You can also subscribe explicitly for side effects:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const x = useMotionValue(0)
+
+  const unsub = x.subscribe((value) => {
+    console.log('x changed to', value)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+## Using with the `style` prop
+
+Pass `$motionValue` directly inside an inline style string:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const opacity = useMotionValue(1)
+</script>
+
+<div
+  style="transform: translate({$x}px, {$y}px); opacity: {$opacity};"
+  onpointermove={(e) => { x.set(e.clientX); y.set(e.clientY) }}
+/>
+```
+
+## Subscribing to changes with `useMotionValueEvent`
+
+Use `useMotionValueEvent` to run a callback on every change, skipping the initial synchronous emit that Svelte stores produce on subscription:
+
+```svelte
+<script>
+  import { useMotionValue, useMotionValueEvent } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const x = useMotionValue(0)
+
+  // Fires on each change, NOT on initial subscribe
+  const unsub = useMotionValueEvent(x, 'change', (latest) => {
+    console.log('x is now', latest)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+<Note>
+  `useMotionValueEvent` only supports the `'change'` event type. Use `store.subscribe()` directly if you need the initial value as well.
+</Note>
+
+## Examples
+
+### Pointer-tracked value
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+</script>
+
+<svelte:window
+  onpointermove={(e) => {
+    x.set(e.clientX)
+    y.set(e.clientY)
+  }}
+/>
+
+<div
+  style="
+    position: fixed;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #7C3AED;
+    transform: translate({$x}px, {$y}px);
+    pointer-events: none;
+  "
+/>
+```
+
+### Composing with `useSpring`
+
+Wrap a `useMotionValue` with `useSpring` to add physics-based smoothing:
+
+```svelte
+<script>
+  import { useMotionValue, useSpring } from '@humanspeak/svelte-motion'
+
+  const rawX = useMotionValue(0)
+  const smoothX = useSpring(rawX, { stiffness: 200, damping: 20 })
+</script>
+
+<svelte:window onpointermove={(e) => rawX.set(e.clientX)} />
+
+<!-- rawX jumps instantly; smoothX follows with spring physics -->
+<div style="transform: translateX({$smoothX}px)">Smooth follower</div>
+```
+
+### Non-numeric motion values
+
+The generic type parameter accepts any type:
+
+```svelte
+<script>
+  import { useMotionValue } from '@humanspeak/svelte-motion'
+
+  const color = useMotionValue('#7C3AED')
+
+  function randomize() {
+    const hue = Math.floor(Math.random() * 360)
+    color.set(`hsl(${hue}, 70%, 50%)`)
+  }
+</script>
+
+<div
+  style="background: {$color}; width: 100px; height: 100px;"
+  onclick={randomize}
+/>
+```
+
+## When to use `useMotionValue` vs `useSpring`
+
+| | `useMotionValue` | `useSpring` |
+|---|---|---|
+| Updates | Instant | Animated with spring physics |
+| `.set()` | Snaps to new value | Animates toward new value |
+| `.get()` | Yes | No |
+| `.jump()` | Not needed | Available — skips animation |
+| Use case | Instant state, composition source | Smooth UI transitions |
+
+## See also
+
+- [useSpring](/motion-values/use-spring) — add spring physics to any value
+- [useTransform](/motion-values/use-transform) — derive new values from a source
+- [useMotionValueEvent](/utilities/use-motion-value-event) — subscribe to changes without initial emit
+- [useVelocity](/motion-values/use-velocity) — track how fast a value is changing

@@ -1,0 +1,40 @@
+---
+title: "useVelocity"
+description: "Creates a readable store that tracks the velocity of a source store's value in units per second."
+---
+
+## Signature
+
+```typescript
+function useVelocity(source: Readable<number | string>): Readable<number>
+```
+
+## Parameters
+
+<ParamField path="source" type="Readable<number | string>" required>
+  A readable store of numeric or unit-string values (e.g. `"100px"`). The unit suffix is stripped before velocity is computed.
+</ParamField>
+
+## Return value
+
+<ResponseField name="subscribe" type="(run: (value: number) => void) => () => void">
+  A readable Svelte store emitting the current velocity of the source in units per second. Settles to `0` when movement stops.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useMotionValue, useVelocity, useTransform } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const xVelocity = useVelocity(x)
+  const scale = useTransform(xVelocity, [-500, 0, 500], [0.8, 1, 0.8])
+</script>
+
+<div style="transform: scale({$scale});">Squishes with velocity</div>
+```
+
+<Note>
+`useVelocity` is SSR-safe. On the server it returns a static `readable(0)` store.
+</Note>

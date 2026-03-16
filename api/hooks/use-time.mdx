@@ -1,0 +1,49 @@
+---
+title: "useTime"
+description: "Returns a Svelte store that ticks with elapsed milliseconds on every animation frame."
+---
+
+## Signature
+
+```typescript
+function useTime(id?: string): Readable<number>
+```
+
+## Parameters
+
+<ParamField path="id" type="string">
+  Optional timeline identifier. When provided, all calls with the same `id` share a single underlying store, ensuring synchronized time values across components. Without an `id`, each call returns a fresh independent timeline.
+</ParamField>
+
+## Return value
+
+<ResponseField name="subscribe" type="(run: (value: number) => void) => () => void">
+  A readable Svelte store. The value represents elapsed milliseconds since the store was created. Updates once per animation frame.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+  import { easeInOut } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+  const rotate = useTransform(
+    time,
+    [0, 3000],
+    [0, 360],
+    { clamp: false }
+  )
+</script>
+
+<div style="transform: rotate({$rotate}deg);">Spinning</div>
+```
+
+<Note>
+`useTime` is SSR-safe. On the server it returns a static store always holding `0`.
+</Note>
+
+<Note>
+Shared timelines (via `id`) are cleared on HMR dispose to prevent stale entries during development.
+</Note>

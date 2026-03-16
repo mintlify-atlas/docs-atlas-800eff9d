@@ -1,0 +1,290 @@
+---
+title: "Drag props"
+description: "Props for enabling and configuring drag gestures on motion components."
+---
+
+Drag props allow motion components to be dragged by the user. They support axis constraints, boundary constraints, momentum physics, and imperative drag controls.
+
+## Enabling drag
+
+<ParamField body="drag" type="boolean | 'x' | 'y'">
+  Enables drag gestures on the element.
+
+  | Value | Behavior |
+  | --- | --- |
+  | `true` | Draggable on both the x and y axes. |
+  | `'x'` | Constrained to horizontal movement only. |
+  | `'y'` | Constrained to vertical movement only. |
+
+  ```svelte
+  <motion.div drag />
+  <motion.div drag="x" />
+  ```
+</ParamField>
+
+## Constraints
+
+<ParamField body="dragConstraints" type="DragConstraints">
+  Restricts how far the element can be dragged. Accepts either a pixel bounds object or a reference to an HTMLElement whose bounding box is used as the boundary.
+
+  ```typescript
+  type DragConstraints =
+    | { top?: number; left?: number; right?: number; bottom?: number }
+    | HTMLElement
+  ```
+
+  ```svelte
+  <!-- Pixel bounds -->
+  <motion.div drag dragConstraints={{ left: -100, right: 100, top: -50, bottom: 50 }} />
+
+  <!-- Element bounds -->
+  <script lang="ts">
+    let container: HTMLElement | null = null
+  </script>
+
+  <div bind:this={container}>
+    <motion.div drag dragConstraints={container} />
+  </div>
+  ```
+</ParamField>
+
+<ParamField body="dragElastic" type="number">
+  The elasticity applied when dragging beyond the constraint boundaries.
+
+  - `0` — hard stop at the boundary, no overshoot.
+  - `1` — full elasticity, the element follows the pointer without resistance.
+  - Values between `0` and `1` produce partial resistance.
+
+  ```svelte
+  <motion.div drag dragConstraints={{ left: -100, right: 100 }} dragElastic={0.2} />
+  ```
+</ParamField>
+
+## Momentum and physics
+
+<ParamField body="dragMomentum" type="boolean" default="true">
+  Whether the element continues moving with inertia after the pointer is released. When `false`, the element stops immediately on release.
+
+  ```svelte
+  <motion.div drag dragMomentum={false} />
+  ```
+</ParamField>
+
+<ParamField body="dragTransition" type="DragTransition">
+  Physics configuration for the inertia/bounce animation that plays after the drag is released.
+
+  ```typescript
+  type DragTransition = {
+    bounceStiffness?: number
+    bounceDamping?: number
+    power?: number
+    timeConstant?: number
+    restDelta?: number
+    restSpeed?: number
+    min?: number
+    max?: number
+  }
+  ```
+
+  <Expandable title="DragTransition properties">
+    <ResponseField name="bounceStiffness" type="number">
+      Spring stiffness used when the element bounces off a constraint boundary. Higher values produce a stiffer, snappier bounce.
+    </ResponseField>
+    <ResponseField name="bounceDamping" type="number">
+      Spring damping at constraint boundaries. Higher values reduce oscillation.
+    </ResponseField>
+    <ResponseField name="power" type="number">
+      Modifies the deceleration curve of the inertia animation. Higher values produce a longer glide.
+    </ResponseField>
+    <ResponseField name="timeConstant" type="number">
+      Controls the duration of the inertia animation in milliseconds.
+    </ResponseField>
+    <ResponseField name="restDelta" type="number">
+      Distance from the final resting position at which the inertia animation is considered complete.
+    </ResponseField>
+    <ResponseField name="restSpeed" type="number">
+      Velocity (in pixels per second) at which the inertia animation is considered complete.
+    </ResponseField>
+    <ResponseField name="min" type="number">
+      Minimum boundary for the inertia target position.
+    </ResponseField>
+    <ResponseField name="max" type="number">
+      Maximum boundary for the inertia target position.
+    </ResponseField>
+  </Expandable>
+
+  ```svelte
+  <motion.div
+    drag
+    dragTransition={{ bounceStiffness: 300, bounceDamping: 20 }}
+  />
+  ```
+</ParamField>
+
+## Behavior modifiers
+
+<ParamField body="dragDirectionLock" type="boolean">
+  When `true`, the drag is locked to the first axis of movement detected after the gesture starts. Once locked, movement is constrained to that axis for the duration of the drag.
+
+  ```svelte
+  <motion.div drag dragDirectionLock />
+  ```
+</ParamField>
+
+<ParamField body="dragPropagation" type="boolean">
+  Whether drag events should propagate to parent draggable elements. When `false` (the default), a shared lock prevents nested draggable elements from both activating simultaneously.
+
+  ```svelte
+  <motion.div drag>
+    <motion.div drag dragPropagation />
+  </motion.div>
+  ```
+</ParamField>
+
+<ParamField body="dragSnapToOrigin" type="boolean">
+  When `true`, the element animates back to its origin (`0, 0`) after being released, using the current `dragTransition` physics.
+
+  ```svelte
+  <motion.div drag dragSnapToOrigin />
+  ```
+</ParamField>
+
+## Imperative controls
+
+<ParamField body="dragListener" type="boolean" default="true">
+  When `false`, disables the built-in `pointerdown` listener. The drag can only be initiated via `dragControls`. This is useful when you want a separate handle element to control the drag.
+
+  ```svelte
+  <motion.div drag dragListener={false} dragControls={controls} />
+  ```
+</ParamField>
+
+<ParamField body="dragControls" type="DragControls">
+  An imperative control object created with `createDragControls()`. Pass it to `dragControls` to start, stop, or cancel drags from external elements.
+
+  ```typescript
+  type DragControls = {
+    /** Imperatively start a drag from any pointer event. */
+    start(
+      event: PointerEvent,
+      options?: { snapToCursor?: boolean; distanceThreshold?: number }
+    ): void
+    /** Cancel an active drag without momentum. */
+    cancel(): void
+    /** Stop current drag and any momentum animation. */
+    stop(): void
+    /** Subscribe the controls to a target element. */
+    subscribe(el: HTMLElement): void
+  }
+  ```
+
+  ```svelte
+  <script lang="ts">
+    import { createDragControls, motion } from '@humanspeak/svelte-motion'
+
+    const controls = createDragControls()
+  </script>
+
+  <button onpointerdown={(e) => controls.start(e)}>Drag handle</button>
+  <motion.div
+    drag
+    dragControls={controls}
+    dragListener={false}
+    dragConstraints={{ left: -120, right: 120 }}
+  />
+  ```
+</ParamField>
+
+## Gesture animation
+
+<ParamField body="whileDrag" type="MotionWhileDrag">
+  Animation properties applied while the element is being actively dragged. The element animates back to its baseline (`animate` / `initial`) when the drag ends.
+
+  ```typescript
+  type MotionWhileDrag =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.div drag whileDrag={{ scale: 1.05, cursor: 'grabbing' }} />
+  ```
+</ParamField>
+
+## Callbacks
+
+<ParamField body="onDragStart" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when a drag gesture begins.
+</ParamField>
+
+<ParamField body="onDrag" type="(event: PointerEvent, info: DragInfo) => void">
+  Called on every pointer move event during an active drag.
+</ParamField>
+
+<ParamField body="onDragEnd" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when the drag gesture ends (pointer released).
+
+  ```svelte
+  <motion.div
+    drag
+    onDragStart={(e, info) => console.log('start', info.point)}
+    onDrag={(e, info) => console.log('drag', info.velocity)}
+    onDragEnd={(e, info) => console.log('end', info.offset)}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onDirectionLock" type="(axis: 'x' | 'y') => void">
+  Called once when the drag direction has been locked to an axis. Only fires when `dragDirectionLock` is `true`.
+
+  ```svelte
+  <motion.div
+    drag
+    dragDirectionLock
+    onDirectionLock={(axis) => console.log('locked to', axis)}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onDragTransitionEnd" type="() => void">
+  Called when the post-drag momentum or inertia animation has finished on all axes.
+
+  ```svelte
+  <motion.div drag onDragTransitionEnd={() => console.log('settled')} />
+  ```
+</ParamField>
+
+## DragInfo type
+
+The `onDragStart`, `onDrag`, and `onDragEnd` callbacks receive a `DragInfo` object as their second argument:
+
+```typescript
+type DragPoint = { x: number; y: number }
+
+type DragInfo = {
+  /** Pointer position in the page coordinate space. */
+  point: DragPoint
+  /** Change in position since the last event. */
+  delta: DragPoint
+  /** Total displacement from the drag start position. */
+  offset: DragPoint
+  /** Current velocity of the pointer in pixels per second. */
+  velocity: DragPoint
+}
+```
+
+<Expandable title="DragInfo properties">
+  <ResponseField name="point" type="{ x: number; y: number }">
+    Current pointer position in page coordinates.
+  </ResponseField>
+  <ResponseField name="delta" type="{ x: number; y: number }">
+    Change in pointer position since the previous event.
+  </ResponseField>
+  <ResponseField name="offset" type="{ x: number; y: number }">
+    Total displacement from the initial drag start position.
+  </ResponseField>
+  <ResponseField name="velocity" type="{ x: number; y: number }">
+    Current pointer velocity in pixels per second.
+  </ResponseField>
+</Expandable>

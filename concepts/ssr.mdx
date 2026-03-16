@@ -1,0 +1,149 @@
+---
+title: "SSR"
+description: "How Svelte Motion handles server-side rendering and avoids hydration flicker."
+---
+
+## Overview
+
+Svelte Motion is fully compatible with server-side rendering in SvelteKit. The library serialises
+the initial visual state into inline CSS styles at render time, so the server-rendered HTML already
+shows the element in the correct starting position. Animations start on the client after hydration
+with no visible flash or layout shift.
+
+## How the initial state is rendered
+
+When a page is rendered on the server, Svelte Motion reads the `initial` prop and converts its
+values to inline CSS styles on the element.
+
+```svelte
+<!-- initial={{ opacity: 0, y: 24 }} becomes
+     style="opacity: 0; transform: translateY(24px)" in the server HTML -->
+<motion.div
+    initial={{ opacity: 0, y: 24 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.4 }}
+/>
+```
+
+The server-rendered output will contain:
+
+```html
+<div style="opacity: 0; transform: translateY(24px)"></div>
+```
+
+After hydration, the client picks up those inline styles as the starting point and runs the
+animation to the `animate` target.
+
+### Supported CSS properties for SSR
+
+The following properties are reflected in inline styles during SSR:
+
+| Motion property | CSS output |
+|---|---|
+| `opacity` | `opacity` |
+| `x` | `transform: translateX(…px)` |
+| `y` | `transform: translateY(…px)` |
+| `z` | `transform: translateZ(…px)` |
+| `scale`, `scaleX`, `scaleY` | `transform: scale(…)` |
+| `rotate`, `rotateX`, `rotateY`, `rotateZ` | `transform: rotate(…deg)` |
+| `skew`, `skewX`, `skewY` | `transform: skew(…deg)` |
+| `width`, `height` | `width`, `height` |
+| `backgroundColor` | `background-color` |
+| `borderRadius` | `border-radius` |
+| `cursor` | `cursor` |
+| `pointerEvents` | `pointer-events` |
+
+Multiple transform values are combined into a single `transform` string.
+
+## When `initial` is not set
+
+If you do not provide an `initial` prop (or provide an empty object), Svelte Motion falls back to
+the first keyframe of the `animate` prop for the server-rendered inline styles:
+
+```svelte
+<!-- No initial — animate value used as the SSR baseline -->
+<motion.div animate={{ opacity: 1, scale: 1 }} />
+```
+
+Server output:
+
+```html
+<div style="opacity: 1; transform: scale(1)"></div>
+```
+
+This means the element renders at its animated state and the enter animation is skipped on mount.
+
+## `initial={false}` and SSR
+
+When `initial={false}` is set, the element skips its enter animation and renders directly at the
+`animate` target state on both server and client.
+
+```svelte
+<motion.div initial={false} animate={{ opacity: 1 }} />
+```
+
+Server output:
+
+```html
+<!-- Element is at full opacity — no enter animation will run -->
+<div style="opacity: 1"></div>
+```
+
+This is useful for route transitions where you want the new page to appear instantly without a
+fade-in.
+
+<Tip>
+  Pass `initial={false}` to `AnimatePresence` to disable enter animations for all children on the
+  first render. Subsequent mounts (e.g. after toggling) will still animate in.
+</Tip>
+
+## Hydration without flicker
+
+Svelte Motion avoids hydration flicker by keeping the inline styles active until the WAAPI
+(Web Animations API) animation engine has taken control of the animated properties. The sequence
+is:
+
+1. **Server render** — inline styles reflect `initial` state.
+2. **Client hydration** — Svelte component mounts, element already has the correct visual state.
+3. **RAF (requestAnimationFrame)** — the animation engine takes over, the inline styles are
+   removed, and the enter animation runs.
+
+This three-phase approach ensures the browser never renders an intermediate state between the
+SSR markup and the animation start.
+
+<Note>
+  SVG `pathLength` animations use a slightly different approach: the element is hidden with
+  `visibility: hidden` during mounting and revealed in the first animation frame to prevent a
+  momentary flash of the full path before the draw animation starts.
+</Note>
+
+## SvelteKit compatibility
+
+No special configuration is needed for SvelteKit. Svelte Motion works with:
+
+- `+page.svelte` and `+layout.svelte` files.
+- Universal and server-only load functions.
+- Both `adapter-auto` and other official adapters.
+- Streaming SSR (`defer` in load functions).
+
+```svelte
+<!-- Works in a SvelteKit +page.svelte with SSR enabled -->
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    const { data } = $props()
+</script>
+
+<motion.h1
+    initial={{ opacity: 0, y: -8 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.3 }}
+>
+    {data.title}
+</motion.h1>
+```
+
+<Warning>
+  Svelte Motion requires Svelte 5. If your SvelteKit project is still on Svelte 4, upgrade to
+  Svelte 5 before installing this package.
+</Warning>

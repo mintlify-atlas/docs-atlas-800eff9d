@@ -1,0 +1,92 @@
+---
+title: "useScroll"
+description: "Creates scroll-linked Svelte stores for scroll position and normalized progress on both axes."
+---
+
+## Signature
+
+```typescript
+function useScroll(options?: UseScrollOptions): UseScrollReturn
+```
+
+## Parameters
+
+<ParamField path="options" type="UseScrollOptions">
+  Optional scroll tracking configuration.
+
+  <Expandable title="UseScrollOptions fields">
+    <ParamField path="container" type="HTMLElement | (() => HTMLElement | undefined)">
+      Scrollable container to track. Defaults to the page. Accepts an element directly or a getter function — useful with Svelte's `bind:this` where the element isn't available at call time.
+    </ParamField>
+    <ParamField path="target" type="HTMLElement | (() => HTMLElement | undefined)">
+      Target element to track position of within the container. Accepts an element or a getter function.
+    </ParamField>
+    <ParamField path="offset" type="Array<[number | string, number | string]> | string[]">
+      Scroll offset configuration for element position tracking. Each entry is a `[target, container]` pair using progress values (0–1) or named edges (`"start"`, `"end"`, `"center"`).
+    </ParamField>
+    <ParamField path="axis" type="'x' | 'y'">
+      Which axis to use for the single-axis `progress` value passed to the underlying `scroll()` function.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Return value
+
+<ResponseField name="scrollX" type="Readable<number>">
+  Current horizontal scroll position in pixels.
+</ResponseField>
+
+<ResponseField name="scrollY" type="Readable<number>">
+  Current vertical scroll position in pixels.
+</ResponseField>
+
+<ResponseField name="scrollXProgress" type="Readable<number>">
+  Normalized horizontal scroll progress from `0` (start) to `1` (end).
+</ResponseField>
+
+<ResponseField name="scrollYProgress" type="Readable<number>">
+  Normalized vertical scroll progress from `0` (start) to `1` (end).
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+</script>
+
+<!-- Reading progress bar -->
+<div style="transform-origin: left; transform: scaleX({$scaleX}); height: 4px; background: blue;" />
+```
+
+**Track an element within its container:**
+
+```svelte
+<script>
+  import { useScroll } from '@humanspeak/svelte-motion'
+
+  let containerEl
+  let targetEl
+
+  const { scrollYProgress } = useScroll({
+    container: () => containerEl,
+    target: () => targetEl,
+    offset: [['start', 'end'], ['end', 'start']]
+  })
+</script>
+
+<div bind:this={containerEl} style="overflow-y: scroll; height: 400px;">
+  <div bind:this={targetEl}>Tracked element</div>
+</div>
+```
+
+<Note>
+When `container` or `target` are provided as getter functions, element resolution is deferred until the first subscriber arrives. If the element isn't available yet, `useScroll` polls each animation frame until it is.
+</Note>
+
+<Note>
+`useScroll` is SSR-safe. On the server it returns four static `readable(0)` stores.
+</Note>

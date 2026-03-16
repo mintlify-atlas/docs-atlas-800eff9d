@@ -1,0 +1,57 @@
+---
+title: "useMotionTemplate"
+description: "Tagged template literal that creates a derived string store from interpolated readable stores."
+---
+
+## Signature
+
+```typescript
+function useMotionTemplate(
+  strings: TemplateStringsArray,
+  ...values: Readable<number | string>[]
+): Readable<string>
+```
+
+`useMotionTemplate` is a tagged template literal function — it is called using template syntax rather than as a regular function call.
+
+## Parameters
+
+<ParamField path="strings" type="TemplateStringsArray" required>
+  The static string parts of the template literal. Provided automatically by the JavaScript runtime when using tagged template syntax.
+</ParamField>
+
+<ParamField path="values" type="Readable<number | string>[]">
+  Readable stores interpolated into the template. The resulting store recomputes whenever any of these stores emit a new value.
+</ParamField>
+
+## Return value
+
+<ResponseField name="subscribe" type="(run: (value: string) => void) => () => void">
+  A derived Svelte readable store. The value is the composed string with current store values substituted at each interpolation point.
+</ResponseField>
+
+## Example
+
+```svelte
+<script>
+  import { useSpring, useMotionTemplate } from '@humanspeak/svelte-motion'
+
+  const blur = useSpring(0)
+  const brightness = useSpring(100)
+
+  const filter = useMotionTemplate`blur(${blur}px) brightness(${brightness}%)`
+  // $filter → "blur(0px) brightness(100%)"
+</script>
+
+<img
+  src="/photo.jpg"
+  alt="Photo"
+  style="filter: {$filter};"
+  onmouseenter={() => { blur.set(4); brightness.set(80) }}
+  onmouseleave={() => { blur.set(0); brightness.set(100) }}
+/>
+```
+
+<Note>
+`useMotionTemplate` is SSR-safe because it uses Svelte's `derived` store internally, which works on the server.
+</Note>

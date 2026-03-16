@@ -1,0 +1,182 @@
+---
+title: "Parity matrix"
+description: "Complete Framer Motion API parity reference showing which features are supported, partial, or missing in Svelte Motion."
+---
+
+This page documents the current parity between Framer Motion (Motion for React) and Svelte Motion. Use this as a reference to understand what is available, what has limitations, and what is planned.
+
+**Status key:**
+- **Supported** — Fully implemented, behavior matches Framer Motion.
+- **Partial** — Available but with known gaps or limitations.
+- **Missing** — Not yet implemented.
+
+## Core animation props
+
+| Prop | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `initial` | Yes | Yes | Supported |
+| `animate` | Yes | Yes | Supported |
+| `exit` | Yes | Yes | Supported |
+| `transition` | Yes | Yes | Supported |
+| `variants` | Yes | Yes | Supported |
+| `onAnimationStart` | Yes | Yes | Supported |
+| `onAnimationComplete` | Yes | Yes | Supported |
+| `key` (for presence tracking) | Yes | Yes | Supported |
+
+<Note>
+`initial={false}` is supported and skips the enter animation, rendering directly at the animated state. This is useful inside `AnimatePresence` to prevent mount animations on first render.
+</Note>
+
+## Gesture props and callbacks
+
+| Prop / Callback | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `whileHover` | Yes | Yes | Supported |
+| `onHoverStart` | Yes | Yes | Supported |
+| `onHoverEnd` | Yes | Yes | Supported |
+| `whileTap` | Yes | Yes | Supported |
+| `onTapStart` | Yes | Yes | Supported |
+| `onTap` | Yes | Yes | Supported |
+| `onTapCancel` | Yes | Yes | Supported |
+| `whileFocus` | Yes | Yes | Supported |
+| `onFocusStart` | Yes | Yes | Supported |
+| `onFocusEnd` | Yes | Yes | Supported |
+| `whileInView` | Yes | Yes | Supported (basic) |
+| `onInViewStart` | Yes | Yes | Supported |
+| `onInViewEnd` | Yes | Yes | Supported |
+| `viewport` options for `whileInView` | Yes | No | Missing |
+| `whilePan` | Yes | No | Missing |
+| `onPan` / `onPanStart` / `onPanEnd` | Yes | No | Missing |
+
+<Note>
+`whileHover` uses true-hover gating via CSS `(hover: hover) and (pointer: fine)` media queries, which means it does not fire on touch-only devices. This matches Framer Motion's hover behavior.
+</Note>
+
+<Note>
+`whileTap` is keyboard accessible — Enter and Space keys trigger the tap animation on focusable elements.
+</Note>
+
+<Warning>
+**`whileInView` limitation** — The `viewport` prop (controlling threshold, margin, once, and root element) is not yet supported. `whileInView` currently uses a fixed intersection threshold.
+</Warning>
+
+## Drag API
+
+| Prop / Callback | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `drag` (`true`, `'x'`, `'y'`) | Yes | Yes | Supported |
+| `dragConstraints` (pixel object) | Yes | Yes | Supported |
+| `dragConstraints` (element ref) | Yes | Yes | Supported |
+| `dragElastic` | Yes | Yes | Supported |
+| `dragMomentum` | Yes | Yes | Supported |
+| `dragTransition` | Yes | Yes | Supported |
+| `dragDirectionLock` | Yes | Yes | Supported |
+| `dragPropagation` | Yes | Yes | Supported |
+| `dragSnapToOrigin` | Yes | Yes | Supported |
+| `dragListener` | Yes | Yes | Supported |
+| `dragControls` / `createDragControls` | Yes | Yes | Supported |
+| `whileDrag` | Yes | Yes | Supported |
+| `onDragStart` | Yes | Yes | Supported |
+| `onDrag` | Yes | Yes | Supported |
+| `onDragEnd` | Yes | Yes | Supported |
+| `onDirectionLock` | Yes | Yes | Supported |
+| `onDragTransitionEnd` | Yes | Yes | Supported |
+
+## AnimatePresence and presence
+
+| Feature | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `AnimatePresence` component | Yes | Yes | Supported |
+| `mode="sync"` | Yes | Yes | Supported |
+| `mode="wait"` | Yes | Yes | Supported |
+| `mode="popLayout"` | Yes | Yes | Supported |
+| `initial` prop (skip first animations) | Yes | Yes | Supported |
+| `onExitComplete` callback | Yes | Yes | Supported |
+| `key` requirement on direct children | Yes | Yes | Supported |
+| Exit transition precedence | Yes | Yes | Supported |
+
+<Note>
+Exit transition precedence order: base `{ duration: 0.35 }` → component `transition` (including `MotionConfig` defaults) → `exit.transition`. More specific values always win.
+</Note>
+
+## Layout animations
+
+| Feature | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `layout` (translate + scale FLIP) | Yes | Yes | Supported |
+| `layout="position"` (translate only) | Yes | Yes | Supported |
+| `layoutId` (shared layout identity) | Yes | No | Missing |
+| `LayoutGroup` | Yes | No | Missing |
+
+<Warning>
+**Shared layout** — `layoutId` and `LayoutGroup` are not implemented. Single-element FLIP transitions work correctly, but cross-element shared transitions (e.g., animating a card expanding into a modal) are not available. Shared layout is planned for a future release.
+</Warning>
+
+## Motion values and hooks
+
+| Export | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `useMotionValue` | Yes | Yes | Partial |
+| `useMotionValueEvent` | Yes | Yes | Partial |
+| `useSpring` | Yes | Yes | Partial |
+| `useTransform` | Yes | Yes | Partial |
+| `useTime` | Yes | Yes | Partial |
+| `useVelocity` | Yes | Yes | Partial |
+| `useAnimationFrame` | Yes | Yes | Partial |
+| `useMotionTemplate` | Yes | Yes | Partial |
+| `useScroll` | Yes | Yes | Partial |
+| Full MotionValue subscriber/setter API | Yes | Partial | Partial |
+
+<Note>
+Core motion value hooks are exported and usable. However, the full Framer Motion `MotionValue` API surface — including all subscriber patterns, interpolation shortcuts, and derived value chains — is not completely replicated. The hooks work for most common use cases.
+</Note>
+
+## MotionConfig
+
+| Feature | Framer Motion | Svelte Motion | Status |
+| --- | --- | --- | --- |
+| `transition` defaults for descendants | Yes | Yes | Supported |
+| `reducedMotion` | Yes | No | Missing |
+| `features` (tree-shaking feature flags) | Yes | No | Missing |
+| `transformPagePoint` | Yes | No | Missing |
+
+<Warning>
+**`MotionConfig` is scoped to `transition` defaults.** Other Framer Motion config props (`reducedMotion`, `features`, `transformPagePoint`) are not read or applied.
+</Warning>
+
+## Utility re-exports
+
+The following are re-exported from the underlying `motion` package and available directly from `@humanspeak/svelte-motion`:
+
+| Export | Status |
+| --- | --- |
+| `animate` | Supported |
+| `stagger` | Supported |
+| `transform` | Supported |
+| `hover`, `press`, `scroll`, `inView` | Supported |
+| `delay`, `resize` | Supported |
+| Easing functions (`easeIn`, `easeOut`, `backIn`, etc.) | Supported |
+| Math utilities (`clamp`, `distance`, `mix`, `interpolate`, `wrap`, `pipe`, `progress`) | Supported |
+| `styleString` | Supported |
+| `createDragControls` | Supported |
+| `stringifyStyleObject` | Deprecated — use `styleString` |
+
+## Supported elements
+
+Motion components are generated from canonical HTML and SVG tag lists.
+
+- All standard HTML elements: `motion.div`, `motion.button`, `motion.span`, `motion.input`, etc.
+- SVG elements: `motion.svg`, `motion.path`, `motion.circle`, `motion.rect`, etc.
+
+The following tags are excluded by design: `script`, `style`, `link`, `meta`, `title`, `head`, `html`, `body`.
+
+## Roadmap summary
+
+<CardGroup cols={2}>
+  <Card title="Stage B — Shared layout" icon="layout">
+    `layoutId` and `LayoutGroup` for cross-element FLIP transitions, including `AnimatePresence` exit→enter handoff.
+  </Card>
+  <Card title="Stage C — Feature hardening" icon="wrench">
+    Pan gesture API, `viewport` options for `whileInView`, expanded `MotionConfig` parity (`reducedMotion`, feature flags).
+  </Card>
+</CardGroup>

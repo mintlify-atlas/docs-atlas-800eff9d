@@ -1,0 +1,244 @@
+---
+title: "Drag types"
+description: "Type definitions for drag gesture configuration, constraints, controls, and event info."
+---
+
+```typescript
+import type {
+  DragAxis,
+  DragConstraints,
+  DragControls,
+  DragInfo,
+  DragTransition
+} from '@humanspeak/svelte-motion'
+```
+
+---
+
+## DragAxis
+
+```typescript
+type DragAxis = boolean | 'x' | 'y'
+```
+
+Controls which axes dragging is enabled on.
+
+| Value | Behavior |
+|---|---|
+| `true` | Enable dragging on both X and Y axes |
+| `false` | Disable dragging |
+| `"x"` | Lock dragging to the horizontal axis only |
+| `"y"` | Lock dragging to the vertical axis only |
+
+---
+
+## DragConstraints
+
+```typescript
+type DragConstraints =
+  | {
+      top?: number
+      left?: number
+      right?: number
+      bottom?: number
+    }
+  | HTMLElement
+```
+
+Limits how far the element can be dragged. Two forms are supported:
+
+**Pixel bounds** — an object with optional pixel offsets from the element's origin:
+
+<ResponseField name="top" type="number">
+  Maximum distance the element can be dragged upward (pixels).
+</ResponseField>
+
+<ResponseField name="left" type="number">
+  Maximum distance the element can be dragged to the left (pixels).
+</ResponseField>
+
+<ResponseField name="right" type="number">
+  Maximum distance the element can be dragged to the right (pixels).
+</ResponseField>
+
+<ResponseField name="bottom" type="number">
+  Maximum distance the element can be dragged downward (pixels).
+</ResponseField>
+
+**HTMLElement** — the draggable element is constrained to the bounding box of the provided element.
+
+```svelte
+<script>
+  import { motion } from '@humanspeak/svelte-motion'
+
+  let constraintRef
+</script>
+
+<div bind:this={constraintRef} style="width: 300px; height: 300px;">
+  <motion.div
+    drag
+    dragConstraints={constraintRef}
+  />
+</div>
+```
+
+---
+
+## DragTransition
+
+Configures the inertia/bounce physics that apply after the pointer is released.
+
+```typescript
+type DragTransition = {
+  bounceStiffness?: number
+  bounceDamping?: number
+  power?: number
+  timeConstant?: number
+  restDelta?: number
+  restSpeed?: number
+  min?: number
+  max?: number
+}
+```
+
+<ResponseField name="bounceStiffness" type="number">
+  Spring stiffness applied when the element hits a constraint boundary and bounces back. Higher values produce a snappier bounce.
+</ResponseField>
+
+<ResponseField name="bounceDamping" type="number">
+  Spring damping for the bounce. Higher values reduce oscillation.
+</ResponseField>
+
+<ResponseField name="power" type="number">
+  Multiplier applied to the release velocity. Higher values project the element further after release.
+</ResponseField>
+
+<ResponseField name="timeConstant" type="number">
+  Time constant for the inertia decay (ms). Higher values produce a longer glide.
+</ResponseField>
+
+<ResponseField name="restDelta" type="number">
+  Absolute position delta threshold below which the animation is considered complete.
+</ResponseField>
+
+<ResponseField name="restSpeed" type="number">
+  Velocity magnitude threshold below which the animation is considered complete.
+</ResponseField>
+
+<ResponseField name="min" type="number">
+  Minimum value for the inertia animation's end position.
+</ResponseField>
+
+<ResponseField name="max" type="number">
+  Maximum value for the inertia animation's end position.
+</ResponseField>
+
+---
+
+## DragControls
+
+Imperative API for controlling drag gestures from an external element. Create an instance with `createDragControls()` and pass it to the `dragControls` prop.
+
+```typescript
+type DragControls = {
+  start: (
+    event: PointerEvent,
+    options?: { snapToCursor?: boolean; distanceThreshold?: number }
+  ) => void
+  cancel: () => void
+  stop: () => void
+  subscribe: (el: HTMLElement) => void
+}
+```
+
+<ResponseField name="start" type="function">
+  Imperatively start a drag from any `PointerEvent`.
+
+  <Expandable title="options">
+    <ResponseField name="snapToCursor" type="boolean">
+      Snap the element's origin to the cursor position on drag start.
+    </ResponseField>
+    <ResponseField name="distanceThreshold" type="number">
+      Minimum pointer movement (pixels) before dragging is recognized.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="cancel" type="() => void">
+  Cancel an active drag without applying momentum.
+</ResponseField>
+
+<ResponseField name="stop" type="() => void">
+  Stop the current drag and any in-progress momentum animation.
+</ResponseField>
+
+<ResponseField name="subscribe" type="(el: HTMLElement) => void">
+  Subscribe the controls to a target element, enabling pointer event tracking on that element.
+</ResponseField>
+
+```svelte
+<script>
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+</script>
+
+<div onpointerdown={(e) => controls.start(e)}>
+  Drag handle
+</div>
+
+<motion.div
+  drag
+  dragControls={controls}
+  dragListener={false}
+/>
+```
+
+---
+
+## DragInfo
+
+Event data passed to drag callbacks (`onDragStart`, `onDrag`, `onDragEnd`).
+
+```typescript
+type DragInfo = {
+  point: DragPoint
+  delta: DragPoint
+  offset: DragPoint
+  velocity: DragPoint
+}
+```
+
+<ResponseField name="point" type="DragPoint">
+  Current pointer position in the page coordinate space `{ x: number, y: number }`.
+</ResponseField>
+
+<ResponseField name="delta" type="DragPoint">
+  Change in pointer position since the last event `{ x: number, y: number }`.
+</ResponseField>
+
+<ResponseField name="offset" type="DragPoint">
+  Total offset from the drag origin `{ x: number, y: number }`.
+</ResponseField>
+
+<ResponseField name="velocity" type="DragPoint">
+  Current pointer velocity in pixels per second `{ x: number, y: number }`.
+</ResponseField>
+
+---
+
+## DragPoint
+
+A two-dimensional coordinate used throughout the drag API.
+
+```typescript
+type DragPoint = { x: number; y: number }
+```
+
+<ResponseField name="x" type="number">
+  Horizontal component.
+</ResponseField>
+
+<ResponseField name="y" type="number">
+  Vertical component.
+</ResponseField>

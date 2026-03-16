@@ -1,0 +1,219 @@
+---
+title: "Transitions"
+description: "Configure animation timing, easing, spring physics, and per-property transitions."
+---
+
+## The `transition` prop
+
+The `transition` prop controls how an element moves between animation states. It maps to
+`AnimationOptions` from the underlying Motion library.
+
+```typescript
+type MotionTransition = AnimationOptions | undefined
+```
+
+```svelte
+<motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.4, ease: 'easeOut' }}
+/>
+```
+
+## Duration and delay
+
+```svelte
+<motion.div
+    animate={{ x: 100 }}
+    transition={{
+        duration: 0.5,   // seconds
+        delay: 0.2       // seconds before starting
+    }}
+/>
+```
+
+| Option | Type | Description |
+|---|---|---|
+| `duration` | `number` | Animation duration in seconds. |
+| `delay` | `number` | Delay before the animation starts, in seconds. |
+| `repeat` | `number` | Number of times to repeat. `Infinity` loops forever. |
+| `repeatType` | `"loop" \| "reverse" \| "mirror"` | How to repeat. |
+| `repeatDelay` | `number` | Delay between repetitions in seconds. |
+
+## Easing
+
+Set the `ease` option to control the animation curve.
+
+```svelte
+<motion.div
+    animate={{ y: 0 }}
+    transition={{ ease: 'easeInOut', duration: 0.4 }}
+/>
+```
+
+### Named easing functions
+
+| Value | Description |
+|---|---|
+| `"linear"` | Constant speed. |
+| `"easeIn"` | Starts slow, ends fast. |
+| `"easeOut"` | Starts fast, ends slow. |
+| `"easeInOut"` | Slow at both ends. |
+| `"backIn"` | Slight overshoot at start. |
+| `"backOut"` | Slight overshoot at end. |
+| `"backInOut"` | Overshoot at both ends. |
+| `"circIn"` | Circular ease in. |
+| `"circOut"` | Circular ease out. |
+| `"circInOut"` | Circular ease in and out. |
+| `"anticipate"` | Pulls back before moving forward. |
+
+All easing functions are also importable for use outside components:
+
+```typescript
+import {
+    easeIn, easeOut, easeInOut,
+    backIn, backOut, backInOut,
+    circIn, circOut, circInOut,
+    anticipate, cubicBezier
+} from '@humanspeak/svelte-motion'
+```
+
+### Custom cubic bezier
+
+```svelte
+<motion.div
+    animate={{ scale: 1 }}
+    transition={{ ease: cubicBezier(0.16, 1, 0.3, 1), duration: 0.6 }}
+/>
+```
+
+Or as an array shorthand:
+
+```svelte
+<motion.div
+    animate={{ scale: 1 }}
+    transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.6 }}
+/>
+```
+
+## Spring physics
+
+Set `type: 'spring'` to use a physics-based spring animation instead of a duration-based curve.
+Springs feel more natural for interactive gestures.
+
+```svelte
+<motion.div
+    animate={{ scale: 1 }}
+    transition={{
+        type: 'spring',
+        visualDuration: 0.4,
+        bounce: 0.3
+    }}
+/>
+```
+
+### Spring options
+
+| Option | Type | Description |
+|---|---|---|
+| `type` | `"spring"` | Enables spring physics. |
+| `visualDuration` | `number` | Approximate time the spring takes to settle, in seconds. |
+| `bounce` | `number` | Bounciness from `0` (no bounce) to `1` (very bouncy). |
+| `stiffness` | `number` | Spring stiffness. Higher = faster. |
+| `damping` | `number` | Resistance. Lower = more oscillation. |
+| `mass` | `number` | Mass of the object. Higher = slower. |
+| `restDelta` | `number` | Distance from target at which to stop. |
+| `restSpeed` | `number` | Velocity at which to stop. |
+
+```svelte
+<!-- Bouncy spring -->
+<motion.button
+    whileTap={{ scale: 0.95 }}
+    transition={{
+        type: 'spring',
+        stiffness: 400,
+        damping: 17
+    }}
+/>
+```
+
+## Per-property transitions
+
+You can set different transition options for each animating property by passing a nested object:
+
+```svelte
+<motion.div
+    animate={{ x: 100, opacity: 1 }}
+    transition={{
+        duration: 0.4,
+        x: {
+            type: 'spring',
+            visualDuration: 0.4,
+            bounce: 0.25
+        },
+        opacity: {
+            duration: 0.2,
+            ease: 'easeOut'
+        }
+    }}
+/>
+```
+
+The top-level options act as defaults; per-property objects override them for that specific value.
+
+## `MotionConfig` — global defaults
+
+Wrap your tree in `MotionConfig` to set a default `transition` for all descendant motion
+components. Per-element `transition` props are merged on top of the config.
+
+```svelte
+<script lang="ts">
+    import { MotionConfig, motion } from '@humanspeak/svelte-motion'
+</script>
+
+<MotionConfig transition={{ duration: 0.3, ease: 'easeOut' }}>
+    <!-- All motion components inside inherit this transition -->
+    <motion.div animate={{ scale: 1.05 }} />
+    <motion.button whileHover={{ scale: 1.1 }} />
+</MotionConfig>
+```
+
+<Note>
+  `MotionConfig` currently supports `transition` defaults. Per-element `transition` props are
+  shallow-merged over the config value, so component-level settings always win.
+</Note>
+
+### Merge order
+
+1. `MotionConfig` transition (lowest precedence)
+2. Component `transition` prop
+3. `exit.transition` (for exit animations — highest precedence)
+
+## Spring presets
+
+<Tabs>
+  <Tab title="Gentle">
+    ```svelte
+    <motion.div
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', visualDuration: 0.5, bounce: 0.1 }}
+    />
+    ```
+  </Tab>
+  <Tab title="Snappy">
+    ```svelte
+    <motion.div
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+    />
+    ```
+  </Tab>
+  <Tab title="Bouncy">
+    ```svelte
+    <motion.div
+        animate={{ y: 0 }}
+        transition={{ type: 'spring', visualDuration: 0.4, bounce: 0.5 }}
+    />
+    ```
+  </Tab>
+</Tabs>

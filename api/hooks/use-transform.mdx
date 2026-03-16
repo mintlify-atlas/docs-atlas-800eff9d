@@ -1,0 +1,105 @@
+---
+title: "useTransform"
+description: "Creates a derived Svelte store that maps a source value across input/output ranges, or recomputes from a function and dependency stores."
+---
+
+## Signatures
+
+**Mapping form** — maps a numeric source across input/output ranges:
+
+```typescript
+function useTransform<T = number>(
+  source: Readable<number>,
+  input: number[],
+  output: T[],
+  options?: TransformOptions
+): Readable<T>
+```
+
+**Function form** — recomputes from a function whenever dependency stores change:
+
+```typescript
+function useTransform<T = number>(
+  compute: () => T,
+  deps: Readable<unknown>[]
+): Readable<T>
+```
+
+## Parameters
+
+### Mapping form
+
+<ParamField path="source" type="Readable<number>" required>
+  A readable store whose numeric value is used as the input for the range mapping.
+</ParamField>
+
+<ParamField path="input" type="number[]" required>
+  Array of input stops defining the mapping domain. Must be the same length as `output`.
+</ParamField>
+
+<ParamField path="output" type="T[]" required>
+  Array of output values corresponding to each input stop. Must be the same length as `input`.
+</ParamField>
+
+<ParamField path="options" type="TransformOptions">
+  Optional mapping configuration.
+
+  <Expandable title="TransformOptions fields">
+    <ParamField path="clamp" type="boolean" default="true">
+      Clamp the input to the active segment bounds. When `false`, the mapping extrapolates beyond the range.
+    </ParamField>
+    <ParamField path="ease" type="((t: number) => number) | Array<(t: number) => number>">
+      A single easing function applied to all segments, or an array of per-segment easing functions.
+    </ParamField>
+    <ParamField path="mixer" type="(from: unknown, to: unknown) => (t: number) => unknown">
+      Custom mixer factory for interpolating non-numeric output values.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Function form
+
+<ParamField path="compute" type="() => T" required>
+  Function that computes the derived value. Re-runs whenever any dependency store changes.
+</ParamField>
+
+<ParamField path="deps" type="Readable<unknown>[]" required>
+  Array of readable stores that trigger recomputation when they change.
+</ParamField>
+
+## Return value
+
+<ResponseField name="subscribe" type="(run: (value: T) => void) => () => void">
+  A derived Svelte readable store.
+</ResponseField>
+
+## Examples
+
+**Mapping form:**
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [1, 0.5, 0])
+</script>
+
+<div style="opacity: {$opacity};">Fades as you scroll</div>
+```
+
+**Function form:**
+
+```svelte
+<script>
+  import { useMotionValue, useTransform } from '@humanspeak/svelte-motion'
+
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const diagonal = useTransform(() => Math.sqrt($x ** 2 + $y ** 2), [x, y])
+</script>
+```
+
+<Note>
+Input and output arrays must be the same length. A mismatch throws an error at runtime.
+</Note>

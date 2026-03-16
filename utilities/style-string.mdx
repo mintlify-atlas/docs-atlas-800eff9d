@@ -1,0 +1,238 @@
+---
+title: "styleString"
+description: "Convert a style object into a reactive CSS string with automatic unit handling for px, deg, and unitless properties."
+---
+
+`styleString` converts a style object into a CSS style string. It handles numeric values by appending the correct unit automatically — `px` for dimensions, `deg` for rotation and skew, and no unit for properties like `opacity` and `scale`.
+
+```svelte
+<script>
+  import { styleString } from '@humanspeak/svelte-motion'
+
+  let rotate = $state(0)
+  let opacity = $state(1)
+</script>
+
+<!-- Re-evaluates reactively in Svelte 5 templates -->
+<div style={styleString({ rotate, opacity })}>
+  This div updates when rotate or opacity change.
+</div>
+```
+
+## Signature
+
+```ts
+type StyleObject = Record<string, string | number>
+
+function styleString(input: StyleObject | (() => StyleObject)): string
+```
+
+### Parameters
+
+<ParamField path="input" type="StyleObject | (() => StyleObject)" required>
+  A plain style object or a factory function that returns one. Both forms are reactive in Svelte 5 templates because template expressions re-evaluate when their `$state` dependencies change.
+</ParamField>
+
+### Returns
+
+<ResponseField name="string" type="string">
+  A CSS style declaration string ready to pass to the `style` attribute, e.g. `"rotate: 45deg; opacity: 0.5"`.
+</ResponseField>
+
+## Automatic unit handling
+
+Numbers are converted to the appropriate CSS unit based on the property name:
+
+| Property type | Unit applied | Examples |
+|---|---|---|
+| Dimensions (default) | `px` | `width`, `height`, `padding`, `borderRadius` |
+| Rotation and skew | `deg` | `rotate`, `rotateX`, `rotateY`, `rotateZ`, `skew`, `skewX`, `skewY` |
+| Unitless | none | `opacity`, `scale`, `scaleX`, `scaleY`, `zIndex`, `flex`, `fontWeight`, `lineHeight` |
+
+String values are always passed through unchanged, so you can supply custom units or complex values directly.
+
+```svelte
+<div style={styleString({
+  width: 100,          // → "width: 100px"
+  rotate: 45,          // → "rotate: 45deg"
+  scale: 1.5,          // → "scale: 1.5"
+  opacity: 0.5,        // → "opacity: 0.5"
+  width: '50%',        // → "width: 50%"  (string — no unit appended)
+  transform: 'translateX(10px) scale(1.2)'  // → passed through as-is
+})} />
+```
+
+Property names are automatically converted from camelCase to kebab-case:
+
+```svelte
+<div style={styleString({
+  backgroundColor: 'red',   // → "background-color: red"
+  borderRadius: 8,          // → "border-radius: 8px"
+  fontSize: 16              // → "font-size: 16px"
+})} />
+```
+
+## Reactivity in Svelte 5
+
+In Svelte 5, template expressions re-evaluate whenever their `$state` or `$derived` dependencies change. You do not need any extra reactive wrapper — just reference your state variables directly inside the `styleString` call:
+
+```svelte
+<script>
+  import { styleString } from '@humanspeak/svelte-motion'
+
+  let x = $state(0)
+  let y = $state(0)
+</script>
+
+<svelte:window onpointermove={(e) => { x = e.clientX; y = e.clientY }} />
+
+<div style={styleString({ transform: `translate(${x}px, ${y}px)` })}>
+  Follows pointer
+</div>
+```
+
+## Usage patterns
+
+### Basic style object
+
+```svelte
+<script lang="ts">
+  import { styleString } from '@humanspeak/svelte-motion'
+
+  let isActive = $state(false)
+</script>
+
+<button
+  style={styleString({
+    backgroundColor: isActive ? '#22c55e' : '#ef4444',
+    padding: 16,
+    borderRadius: 8
+  })}
+  onclick={() => (isActive = !isActive)}
+>
+  Toggle
+</button>
+```
+
+### Factory function form
+
+Pass a function when you want to lazily evaluate the object. The function is called each time the expression is re-evaluated:
+
+```svelte
+<script lang="ts">
+  import { styleString } from '@humanspeak/svelte-motion'
+
+  let scale = $state(1)
+  let hue = $state(200)
+</script>
+
+<div
+  style={styleString(() => ({
+    scale,
+    backgroundColor: `hsl(${hue}, 70%, 50%)`,
+    width: 150,
+    height: 150
+  }))}
+/>
+```
+
+### Scroll-linked opacity
+
+Combine with `useScroll` and `useTransform` to drive styles from the scroll position:
+
+```svelte
+<script lang="ts">
+  import { useScroll, useTransform, styleString } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
+</script>
+
+<div style={styleString({ opacity: $opacity, position: 'fixed', top: 20, left: 20 })}>
+  Fades out as you scroll
+</div>
+```
+
+### Time-based rotation with `useTime`
+
+```svelte
+<script lang="ts">
+  import { useTime, useTransform, styleString } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div
+  style={styleString({
+    rotate: $rotate,
+    width: 80,
+    height: 80,
+    backgroundColor: '#7C3AED'
+  })}
+/>
+```
+
+### Combining with motion components
+
+`styleString` works on any element, including motion components. Use it for properties you want to control imperatively alongside declarative `animate` props:
+
+```svelte
+<script>
+  import { motion, styleString } from '@humanspeak/svelte-motion'
+
+  let size = $state(100)
+</script>
+
+<motion.div
+  style={styleString({ width: size, height: size })}
+  whileHover={{ scale: 1.1 }}
+  whileTap={{ scale: 0.95 }}
+/>
+```
+
+## Migration from `stringifyStyleObject`
+
+`stringifyStyleObject` is deprecated. It is non-reactive and will not update when values change. Replace it with `styleString` — the API is nearly identical:
+
+<CodeGroup>
+
+```svelte Before (deprecated)
+<script>
+  import { stringifyStyleObject } from '@humanspeak/svelte-motion'
+</script>
+
+<div style={stringifyStyleObject({ width: 100, rotate: 45 })}>
+  Static — does not update
+</div>
+```
+
+```svelte After (recommended)
+<script>
+  import { styleString } from '@humanspeak/svelte-motion'
+</script>
+
+<div style={styleString({ width: 100, rotate: 45 })}>
+  Reactive in Svelte 5 templates
+</div>
+```
+
+</CodeGroup>
+
+<Warning>
+  `stringifyStyleObject` produces a one-time static string. Any `$state` or store variables passed to it will not cause the style to update. Use `styleString` for reactive inline styles.
+</Warning>
+
+## See also
+
+<CardGroup cols={3}>
+  <Card title="useTime" icon="clock" href="/motion-values/use-time">
+    Drive animations from elapsed time.
+  </Card>
+  <Card title="useTransform" icon="sliders" href="/motion-values/use-transform">
+    Map and transform motion values.
+  </Card>
+  <Card title="useMotionTemplate" icon="code" href="/utilities/use-motion-template">
+    Compose multiple stores into a single CSS string.
+  </Card>
+</CardGroup>

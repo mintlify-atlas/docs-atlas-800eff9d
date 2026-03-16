@@ -1,0 +1,261 @@
+---
+title: "Using Svelte Motion with SvelteKit"
+description: "How to install and use Svelte Motion in a SvelteKit project, including SSR, page transitions, and TypeScript setup."
+---
+
+Svelte Motion works out of the box with SvelteKit. Motion components render their initial visual state on the server and hydrate safely on the client without flicker.
+
+## Installation
+
+<Steps>
+  <Step title="Install the package">
+    <Tabs>
+      <Tab title="npm">
+        ```bash
+        npm install @humanspeak/svelte-motion
+        ```
+      </Tab>
+      <Tab title="pnpm">
+        ```bash
+        pnpm add @humanspeak/svelte-motion
+        ```
+      </Tab>
+      <Tab title="yarn">
+        ```bash
+        yarn add @humanspeak/svelte-motion
+        ```
+      </Tab>
+    </Tabs>
+
+    The package requires Svelte 5 as a peer dependency. SvelteKit 2 with Svelte 5 is the recommended setup.
+  </Step>
+
+  <Step title="Import and use">
+    No configuration is required. Import directly in any `.svelte` file:
+
+    ```svelte
+    <script lang="ts">
+      import { motion } from '@humanspeak/svelte-motion'
+    </script>
+
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      Hello from SvelteKit
+    </motion.div>
+    ```
+  </Step>
+</Steps>
+
+## SSR considerations
+
+Svelte Motion is designed to work with SvelteKit's server-side rendering.
+
+- The initial visual state is rendered server-side from the `initial` prop (or the first keyframe of `animate` when `initial` is not set).
+- Animations run only after hydration on the client.
+- The hydration path is designed to avoid flicker between the server-rendered state and the animated state.
+- `initial={false}` skips the enter animation and renders directly at the `animate` state, which is useful for elements that should not animate on first page load.
+
+```svelte
+<!-- Renders at opacity: 1 on the server, no enter animation on hydration -->
+<motion.div initial={false} animate={{ opacity: 1 }}>
+  No flicker
+</motion.div>
+```
+
+<Note>
+Motion components do not need to be wrapped in `{#if browser}` or deferred with `onMount`. SSR rendering is handled automatically.
+</Note>
+
+## Page transition animations
+
+You can animate page content entering and leaving using `AnimatePresence` in your root layout.
+
+### Basic layout transition
+
+In your `+layout.svelte`, use the current route URL as the `key` to trigger exit and enter animations on navigation:
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+  import { page } from '$app/stores'
+</script>
+
+<AnimatePresence mode="wait">
+  <motion.div
+    key={$page.url.pathname}
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -8 }}
+    transition={{ duration: 0.2 }}
+  >
+    <slot />
+  </motion.div>
+</AnimatePresence>
+```
+
+<Warning>
+Wrapping `<slot />` in a motion element means the entire page content animates as a unit. For fine-grained control, animate individual components within each page instead.
+</Warning>
+
+### Using the `onNavigate` hook (SvelteKit 2+)
+
+SvelteKit 2 provides the `onNavigate` lifecycle hook, which lets you coordinate custom transitions with the router. Use it to delay navigation until an exit animation completes:
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { onNavigate } from '$app/navigation'
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+  import { page } from '$app/stores'
+
+  onNavigate((navigation) => {
+    // Return a promise to delay navigation completion
+    // until any exit animations have had time to start
+    return new Promise((resolve) => {
+      setTimeout(resolve, 250)
+    })
+  })
+</script>
+
+<AnimatePresence mode="wait">
+  <motion.main
+    key={$page.url.pathname}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.2 }}
+  >
+    <slot />
+  </motion.main>
+</AnimatePresence>
+```
+
+<Tip>
+Keep transition durations short for page transitions (150–250ms). Long page transitions feel sluggish during navigation.
+</Tip>
+
+## Layout animations across routes
+
+For elements that persist across routes (such as a navigation bar or a persistent sidebar), place them outside the animated wrapper and animate them independently:
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+  import { page } from '$app/stores'
+</script>
+
+<!-- Nav is outside AnimatePresence, so it does not animate on route change -->
+<motion.nav
+  initial={{ opacity: 0 }}
+  animate={{ opacity: 1 }}
+  transition={{ duration: 0.3 }}
+>
+  <a href="/">Home</a>
+  <a href="/about">About</a>
+</motion.nav>
+
+<!-- Only page content animates -->
+<AnimatePresence mode="wait">
+  <motion.div
+    key={$page.url.pathname}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.2 }}
+  >
+    <slot />
+  </motion.div>
+</AnimatePresence>
+```
+
+For layout animations on individual elements that change position across routes, use the `layout` prop:
+
+```svelte
+<motion.div layout>
+  This element will FLIP-animate when its position changes
+</motion.div>
+```
+
+<Note>
+Shared layout animations (`layoutId`) are not yet supported. Elements with the same `layoutId` across routes will not animate between positions. Single-element FLIP (`layout` prop) works within a route.
+</Note>
+
+## Hydration notes
+
+- Motion components are standard Svelte components and hydrate using Svelte's normal hydration path.
+- The `initial` prop sets the CSS state applied during SSR. On hydration, the component picks up from that state and begins the `animate` transition.
+- If you see a flash of unstyled content, verify that your `initial` prop matches the visible server-rendered state.
+- Avoid conditionally rendering motion components based on `browser` or `onMount` — this is unnecessary and will cause layout shift.
+
+## TypeScript setup
+
+Svelte Motion ships TypeScript types. No additional configuration is needed in a standard SvelteKit TypeScript project.
+
+Import types alongside components:
+
+```ts
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  type Variants,
+  type MotionTransition,
+  type DragControls
+} from '@humanspeak/svelte-motion'
+```
+
+All exported types:
+
+```ts
+import type {
+  Variants,
+  MotionInitial,
+  MotionAnimate,
+  MotionTransition,
+  MotionWhileTap,
+  MotionWhileHover,
+  MotionWhileFocus,
+  MotionWhileDrag,
+  MotionWhileInView,
+  DragAxis,
+  DragConstraints,
+  DragControls,
+  DragInfo,
+  DragTransition,
+  MotionOnDirectionLock,
+  MotionOnDragTransitionEnd,
+  MotionOnInViewEnd,
+  MotionOnInViewStart,
+  MotionValue
+} from '@humanspeak/svelte-motion'
+```
+
+For component props, the `MotionProps` type covers all motion-specific props and is available as a reference in `src/lib/types.ts` within the package.
+
+### Example with typed variants
+
+```svelte
+<script lang="ts">
+  import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+  let open = $state(false)
+
+  const menu: Variants = {
+    open: { opacity: 1, y: 0 },
+    closed: { opacity: 0, y: -8 }
+  }
+</script>
+
+<motion.nav
+  variants={menu}
+  initial="closed"
+  animate={open ? 'open' : 'closed'}
+>
+  <!-- nav items -->
+</motion.nav>
+```

@@ -1,0 +1,78 @@
+---
+title: "Gestures"
+description: "Declarative gesture animations for hover, tap, focus, drag, and viewport visibility."
+---
+
+Svelte Motion provides a complete gesture system through props you add directly to any `motion.*` element. Each gesture type maps to a dedicated `while*` animation prop that activates when the gesture is active, then smoothly returns to the element's baseline state when it ends.
+
+## Gesture props
+
+| Prop | Trigger | Reverts when |
+|---|---|---|
+| `whileHover` | Pointer enters element (true hover only) | Pointer leaves |
+| `whileTap` | Pointer down or keyboard press | Pointer up / key release |
+| `whileFocus` | Element receives focus | Element loses focus |
+| `whileDrag` | Drag gesture is active | Drag gesture ends |
+| `whileInView` | Element enters the viewport | Element leaves the viewport |
+
+Every `while*` prop accepts a `DOMKeyframesDefinition` object — the same properties you use in `animate`. You can also include a nested `transition` key inside the object to override the transition for that specific gesture state.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.button
+    whileHover={{ scale: 1.05, transition: { duration: 0.12 } }}
+    whileTap={{ scale: 0.97 }}
+    whileFocus={{ outline: '2px solid blue' }}
+>
+    Click me
+</motion.button>
+```
+
+## Cross-device behavior
+
+### Hover
+
+Hover detection uses the `(hover: hover) and (pointer: fine)` CSS media queries. This means `whileHover` is **only active on devices that have a primary pointer capable of hovering**, such as a mouse or trackpad. Touch screens that simulate hover events do not trigger it, preventing sticky hover states on mobile.
+
+### Tap
+
+Tap gestures are fully keyboard-accessible. The `whileTap` animation triggers on:
+
+- `pointerdown` (mouse or touch)
+- `Enter` key press (via `motion-dom`'s `press()` primitive)
+- `Space` key press (added as a supplemental keyboard listener)
+
+This means interactive elements like buttons animate consistently regardless of input method.
+
+### In-view
+
+In-view detection uses the native `IntersectionObserver` API. Elements animate in as soon as any part of the element intersects the viewport and revert when they exit.
+
+## Baseline restoration
+
+When a gesture ends, Svelte Motion does not reset the element to a hardcoded default. Instead, it computes a **baseline** from the active animation state — checking `animate`, then `initial`, then neutral transform defaults (`scale: 1`, `opacity: 1`, `x: 0`, etc.) — and animates only the changed keys back to that baseline.
+
+This means your gesture states compose correctly with your primary animation.
+
+## Gesture pages
+
+<Columns cols={2}>
+  <Card title="Hover" icon="hand-pointer" href="/gestures/hover">
+    Animate on true pointer hover, gated by media query.
+  </Card>
+  <Card title="Tap" icon="cursor-click" href="/gestures/tap">
+    Animate on press — pointer and keyboard accessible.
+  </Card>
+  <Card title="Focus" icon="focus" href="/gestures/focus">
+    Animate when an element receives keyboard focus.
+  </Card>
+  <Card title="Drag" icon="arrows-move" href="/gestures/drag">
+    Full drag system with constraints, momentum, and imperative controls.
+  </Card>
+  <Card title="In View" icon="eye" href="/gestures/in-view">
+    Animate elements as they scroll into the viewport.
+  </Card>
+</Columns>

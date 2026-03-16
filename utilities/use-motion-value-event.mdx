@@ -1,0 +1,215 @@
+---
+title: "useMotionValueEvent"
+description: "Subscribe to a motion value store and run a callback on every change, skipping the initial synchronous emission."
+---
+
+`useMotionValueEvent` subscribes to any readable Svelte store and fires a callback on every change. It skips the initial synchronous emission that Svelte stores produce on subscription, so your callback runs only when the value actually changes.
+
+```svelte
+<script>
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const x = useSpring(0)
+
+  const unsub = useMotionValueEvent(x, 'change', (latest) => {
+    console.log('x changed to', latest)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+## Signature
+
+```ts
+function useMotionValueEvent<T>(
+  store: Readable<T>,
+  event: 'change',
+  callback: (latest: T) => void
+): () => void
+```
+
+### Parameters
+
+<ParamField path="store" type="Readable<T>" required>
+  Any Svelte readable store to observe. This includes all stores from `@humanspeak/svelte-motion` such as `useMotionValue`, `useSpring`, `useTransform`, `useTime`, `useVelocity`, `useScroll`, and `useMotionTemplate`.
+</ParamField>
+
+<ParamField path="event" type="'change'" required>
+  The event type to listen for. Currently only `'change'` is supported. The callback fires on every update after the first subscription emit.
+</ParamField>
+
+<ParamField path="callback" type="(latest: T) => void" required>
+  Invoked with the latest store value on each change. The first argument is the current value of the store at the time of the change.
+</ParamField>
+
+### Returns
+
+<ResponseField name="unsubscribe" type="() => void">
+  A function that stops the subscription. Call it inside `onDestroy` or return it from a `$effect` to prevent memory leaks.
+</ResponseField>
+
+## Cleanup
+
+Always unsubscribe when the component is destroyed. You have two options:
+
+<CodeGroup>
+
+```svelte onDestroy
+<script>
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const y = useSpring(0)
+
+  const unsub = useMotionValueEvent(y, 'change', (v) => {
+    console.log('y =', v)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+```svelte $effect
+<script>
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+
+  const y = useSpring(0)
+
+  $effect(() => {
+    const unsub = useMotionValueEvent(y, 'change', (v) => {
+      console.log('y =', v)
+    })
+    return unsub // called on cleanup
+  })
+</script>
+```
+
+</CodeGroup>
+
+## Examples
+
+### Logging value changes
+
+```svelte
+<script lang="ts">
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const scale = useSpring(1)
+  let log: string[] = $state([])
+
+  const unsub = useMotionValueEvent(scale, 'change', (latest) => {
+    log = [`scale: ${latest.toFixed(3)}`, ...log.slice(0, 9)]
+  })
+
+  onDestroy(unsub)
+</script>
+
+<div
+  style="transform: scale({$scale}); display: inline-block; padding: 24px; background: #7C3AED; color: white"
+  onpointerenter={() => scale.set(1.5)}
+  onpointerleave={() => scale.set(1)}
+>
+  Hover me
+</div>
+
+<pre>{log.join('\n')}</pre>
+```
+
+### Triggering side effects on a threshold
+
+Run arbitrary side effects whenever a spring value crosses a threshold:
+
+```svelte
+<script lang="ts">
+  import { useMotionValueEvent, useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const progress = useSpring(0)
+  let completed = $state(false)
+
+  const unsub = useMotionValueEvent(progress, 'change', (latest) => {
+    if (latest >= 1 && !completed) {
+      completed = true
+      console.log('Animation reached 100%')
+    }
+  })
+
+  onDestroy(unsub)
+</script>
+
+<button onclick={() => progress.set(1)}>
+  {completed ? 'Complete!' : 'Animate to 100%'}
+</button>
+```
+
+### Reading scroll progress
+
+Observe the scroll position store and update state imperatively:
+
+```svelte
+<script lang="ts">
+  import { useScroll, useMotionValueEvent } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const { scrollYProgress } = useScroll()
+  let scrolled = $state(false)
+
+  const unsub = useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+    scrolled = latest > 0.1
+  })
+
+  onDestroy(unsub)
+</script>
+
+{#if scrolled}
+  <button style="position: fixed; bottom: 24px; right: 24px">
+    Back to top
+  </button>
+{/if}
+```
+
+## Comparison with `store.subscribe()`
+
+| | `useMotionValueEvent` | `store.subscribe()` |
+|---|---|---|
+| Initial emit | Skipped | Fires immediately |
+| Subsequent changes | Yes | Yes |
+| Cleanup | Returns unsubscribe | Returns unsubscribe |
+| Use case | Side effects on change only | When you need the current value immediately |
+
+```svelte
+<script>
+  import { useSpring } from '@humanspeak/svelte-motion'
+  import { onDestroy } from 'svelte'
+
+  const x = useSpring(0)
+
+  // Fires immediately with x's current value, then on every change
+  const unsub = x.subscribe((value) => {
+    console.log('value (including initial):', value)
+  })
+
+  onDestroy(unsub)
+</script>
+```
+
+<Note>
+  Only the `'change'` event type is supported. Motion's React counterpart supports additional animation lifecycle events (`animationStart`, `animationComplete`, `animationCancel`), but `@humanspeak/svelte-motion` exposes these through `onAnimationStart` and `onAnimationComplete` props on motion components instead.
+</Note>
+
+## See also
+
+<CardGroup cols={3}>
+  <Card title="useMotionValue" icon="database" href="/motion-values/use-motion-value">
+    Plain reactive store you can read and write imperatively.
+  </Card>
+  <Card title="useSpring" icon="wave-sine" href="/motion-values/use-spring">
+    Spring-animated store that smoothly follows a target.
+  </Card>
+  <Card title="useTransform" icon="sliders" href="/motion-values/use-transform">
+    Derive a new store by mapping an input to an output range.
+  </Card>
+</CardGroup>

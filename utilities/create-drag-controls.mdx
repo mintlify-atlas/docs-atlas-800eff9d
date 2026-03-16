@@ -1,0 +1,212 @@
+---
+title: "createDragControls"
+description: "Create an imperative drag controls object to start, stop, or cancel a drag gesture from an external element such as a custom handle."
+---
+
+`createDragControls` returns a `DragControls` object that lets you trigger drag interactions imperatively from any pointer event. The primary use case is a **drag handle** — a separate element that initiates dragging on a motion component when pressed.
+
+```svelte
+<script>
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+</script>
+
+<div onpointerdown={(e) => controls.start(e)}>Drag handle</div>
+<motion.div drag dragControls={controls} dragListener={false}>
+  Draggable content
+</motion.div>
+```
+
+## Signature
+
+```ts
+function createDragControls(): DragControls
+```
+
+### Returns
+
+<ResponseField name="DragControls" type="DragControls">
+  An object with four methods for controlling the drag gesture.
+
+  <Expandable title="DragControls methods">
+    <ResponseField name="start" type="(event: PointerEvent, options?: { snapToCursor?: boolean; distanceThreshold?: number }) => void">
+      Initiate a drag gesture as if the user pressed down on the draggable element. Pass the originating `PointerEvent` from your handle's `onpointerdown` handler.
+
+      - `snapToCursor` — when `true`, the draggable element jumps so its centre aligns with the pointer before the drag begins. Defaults to `false`.
+      - `distanceThreshold` — minimum pointer movement in pixels before the drag is recognized.
+    </ResponseField>
+    <ResponseField name="cancel" type="() => void">
+      Cancel the current drag immediately, without applying any momentum or inertia.
+    </ResponseField>
+    <ResponseField name="stop" type="() => void">
+      Stop the current drag and any active momentum animation.
+    </ResponseField>
+    <ResponseField name="subscribe" type="(el: HTMLElement) => void">
+      Manually subscribe the controls to a target element. This is called automatically by the motion component when `dragControls` is passed as a prop — you do not normally need to call this yourself.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Pattern: drag handle
+
+The typical pattern is:
+
+1. Create the controls object.
+2. Pass the controls to the draggable motion component via the `dragControls` prop.
+3. Set `dragListener={false}` so the element itself does not listen for drag gestures.
+4. Call `controls.start(event)` from your handle's `onpointerdown` handler.
+
+```svelte
+<script lang="ts">
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+
+  function startDrag(event: PointerEvent) {
+    controls.start(event)
+  }
+</script>
+
+<!-- The handle initiates the drag -->
+<div
+  onpointerdown={startDrag}
+  style="cursor: grab; padding: 8px; background: #4C1D95; color: white; border-radius: 4px 4px 0 0"
+>
+  Drag handle
+</div>
+
+<!-- dragListener={false} disables the built-in drag listener on this element -->
+<motion.div
+  drag
+  dragControls={controls}
+  dragListener={false}
+  style="width: 200px; padding: 24px; background: #EDE9FE; border-radius: 0 0 4px 4px"
+>
+  Draggable content
+</motion.div>
+```
+
+## Complete example: custom drag handle
+
+This example demonstrates a card with a dedicated handle area, drag constraints, and snap-to-cursor behaviour:
+
+```svelte
+<script lang="ts">
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+  let constraintRef: HTMLDivElement
+</script>
+
+<!-- Constrain drag to this container -->
+<div bind:this={constraintRef} style="width: 400px; height: 300px; border: 2px dashed #D1D5DB; position: relative">
+  <motion.div
+    drag
+    dragControls={controls}
+    dragListener={false}
+    dragConstraints={constraintRef}
+    style="width: 160px; position: absolute; top: 70px; left: 120px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.12)"
+  >
+    <!-- Handle: pointer events here start the drag -->
+    <div
+      onpointerdown={(e) => controls.start(e, { snapToCursor: false })}
+      style="background: #7C3AED; color: white; padding: 10px 16px; cursor: grab; user-select: none; font-weight: 600"
+    >
+      ⠿ Drag here
+    </div>
+
+    <!-- Body: pointer events here do NOT start a drag -->
+    <div style="background: white; padding: 16px">
+      <p style="margin: 0; font-size: 14px; color: #374151">Card content</p>
+      <button style="margin-top: 12px">Action</button>
+    </div>
+  </motion.div>
+</div>
+```
+
+## Using `snapToCursor`
+
+When `snapToCursor: true`, the draggable element repositions so its centre is under the pointer at the moment the drag starts. This is useful when the handle is positioned away from the draggable element:
+
+```svelte
+<script>
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+</script>
+
+<button onpointerdown={(e) => controls.start(e, { snapToCursor: true })}>
+  Pick up
+</button>
+
+<motion.div
+  drag
+  dragControls={controls}
+  dragListener={false}
+  style="width: 80px; height: 80px; background: #7C3AED; border-radius: 8px"
+/>
+```
+
+## Cancelling and stopping drags
+
+```svelte
+<script>
+  import { motion, createDragControls } from '@humanspeak/svelte-motion'
+
+  const controls = createDragControls()
+</script>
+
+<motion.div
+  drag
+  dragControls={controls}
+  dragListener={false}
+  style="width: 100px; height: 100px; background: #7C3AED"
+/>
+
+<div style="display: flex; gap: 8px; margin-top: 12px">
+  <!-- cancel() — stops the drag, no momentum applied -->
+  <button onclick={() => controls.cancel()}>Cancel drag</button>
+
+  <!-- stop() — stops the drag and any ongoing inertia animation -->
+  <button onclick={() => controls.stop()}>Stop drag</button>
+</div>
+```
+
+<Note>
+  `cancel()` and `stop()` both terminate an active drag. `stop()` also cancels any momentum/inertia animation that started after the pointer was released, while `cancel()` only cancels the active pointer drag.
+</Note>
+
+## Props reference
+
+The following `motion` component props work together with `createDragControls`:
+
+<ParamField path="dragControls" type="DragControls">
+  Pass the object returned by `createDragControls()` to connect it to the draggable element.
+</ParamField>
+
+<ParamField path="dragListener" type="boolean" default="true">
+  Set to `false` to disable the default `onpointerdown` listener on the motion element itself. Use this when you want drag to be initiated only via `controls.start()`.
+</ParamField>
+
+<ParamField path="drag" type="boolean | 'x' | 'y'" default="false">
+  Enable drag on both axes (`true`), or lock to a single axis (`'x'` or `'y'`).
+</ParamField>
+
+<ParamField path="dragConstraints" type="{ top?: number; left?: number; right?: number; bottom?: number } | HTMLElement">
+  Constrain the drag to pixel bounds or to the bounding box of another element.
+</ParamField>
+
+## See also
+
+<CardGroup cols={3}>
+  <Card title="Drag gestures" icon="hand" href="/gestures/drag">
+    Full reference for drag props, constraints, and events.
+  </Card>
+  <Card title="motion component" icon="sparkles" href="/concepts/motion-components">
+    All props available on motion elements.
+  </Card>
+  <Card title="useMotionValueEvent" icon="bell" href="/utilities/use-motion-value-event">
+    React to drag position changes with store subscriptions.
+  </Card>
+</CardGroup>

@@ -1,0 +1,248 @@
+---
+title: "useTransform"
+description: "Map a numeric motion value across input/output ranges, or derive a value from a compute function and dependency stores."
+---
+
+`useTransform` creates a derived Svelte readable store. It supports two forms:
+
+- **Mapping form** — map a numeric source across input/output ranges with optional clamping, easing, and a custom mixer.
+- **Function form** — recompute from a function whenever dependency stores change.
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+
+  // Map 0–4000 ms to 0–360 degrees, unclamped to allow wrap-around
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div style="transform: rotate({$rotate}deg)">↻</div>
+```
+
+## Signatures
+
+### Mapping form
+
+```ts
+function useTransform<T = number>(
+  source: Readable<number>,
+  input: number[],
+  output: T[],
+  options?: TransformOptions
+): Readable<T>
+```
+
+### Function form
+
+```ts
+function useTransform<T>(
+  compute: () => T,
+  deps: Readable<unknown>[]
+): Readable<T>
+```
+
+## Parameters
+
+### Mapping form
+
+<ParamField path="source" type="Readable<number>" required>
+  A numeric readable store whose value is mapped across the input range.
+</ParamField>
+
+<ParamField path="input" type="number[]" required>
+  Ordered input stops. Must be the same length as `output`. Ascending and descending ranges are both supported.
+</ParamField>
+
+<ParamField path="output" type="T[]" required>
+  Output stops that correspond to each input stop. Must be the same length as `input`.
+</ParamField>
+
+<ParamField path="options" type="TransformOptions">
+  <Expandable title="TransformOptions fields">
+    <ParamField path="clamp" type="boolean" default="true">
+      Clamp the input value to the active segment bounds. Set to `false` to allow extrapolation beyond the range.
+    </ParamField>
+    <ParamField path="ease" type="((t: number) => number) | Array<(t: number) => number>">
+      A single easing function applied to every segment, or one function per segment to shape interpolation independently.
+    </ParamField>
+    <ParamField path="mixer" type="(from: unknown, to: unknown) => (t: number) => unknown">
+      Custom interpolation factory for non-numeric outputs. Called once per segment with the bounding output values; returns an interpolator `(t) => value`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Function form
+
+<ParamField path="compute" type="() => T" required>
+  A function that returns the derived value. Svelte's `$store` syntax works inside it because `useTransform` runs it synchronously within a derived store.
+</ParamField>
+
+<ParamField path="deps" type="Readable<unknown>[]" required>
+  An array of stores to watch. The compute function re-runs whenever any dependency updates.
+</ParamField>
+
+## Usage
+
+### Scroll progress to opacity
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Fade in during the first 20% of the page scroll
+  const opacity = useTransform(scrollYProgress, [0, 0.2], [0, 1])
+</script>
+
+<section style="opacity: {$opacity}">
+  Fades in as you scroll
+</section>
+```
+
+### Multiple keyframe stops
+
+Provide more than two stops to create multi-segment mappings:
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Translate a section in, hold it, then translate it out
+  const y = useTransform(
+    scrollYProgress,
+    [0, 0.25, 0.75, 1],
+    [100, 0, 0, -100]
+  )
+</script>
+
+<section style="transform: translateY({$y}px)">Parallax section</section>
+```
+
+### Color interpolation
+
+For non-numeric outputs like CSS colors, provide a `mixer` function:
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+  import { interpolate } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Use Motion's built-in interpolate for color mixing
+  const colorMixer = (from: string, to: string) => interpolate([0, 1], [from, to])
+
+  const background = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    ['#ff0088', '#7C3AED', '#00ccff'],
+    { mixer: colorMixer }
+  )
+</script>
+
+<div style="background: {$background}; height: 100vh" />
+```
+
+### Clamping
+
+By default `clamp` is `true`, which means the output value is pinned at the nearest segment boundary when the source exceeds the input range. Set `clamp: false` to extrapolate:
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+
+  // Without clamping, rotation wraps past 360 as time grows
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div style="transform: rotate({$rotate}deg)">↻</div>
+```
+
+### Custom easing per segment
+
+```svelte
+<script>
+  import { useSpring, useTransform } from '@humanspeak/svelte-motion'
+  import { easeIn, easeOut } from '@humanspeak/svelte-motion'
+
+  const x = useSpring(0)
+
+  // First half eases in, second half eases out
+  const opacity = useTransform(
+    x,
+    [0, 100, 200],
+    [0, 0.5, 1],
+    { ease: [easeIn, easeOut] }
+  )
+</script>
+```
+
+### Function form for computed values
+
+Use the function form to combine multiple stores with arbitrary logic:
+
+```svelte
+<script>
+  import { useTransform, useMotionValue } from '@humanspeak/svelte-motion'
+
+  const width = useMotionValue(200)
+  const height = useMotionValue(100)
+
+  // Recomputes whenever width or height changes
+  const area = useTransform(
+    () => $width * $height,
+    [width, height]
+  )
+</script>
+
+<p>Area: {$area}px²</p>
+```
+
+### Chaining transforms
+
+Pipe the output of one `useTransform` into another to build multi-step mappings:
+
+```svelte
+<script>
+  import { useScroll, useTransform, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Step 1: map scroll 0–1 to degrees 0–180
+  const degrees = useTransform(scrollYProgress, [0, 1], [0, 180])
+
+  // Step 2: smooth the degrees with a spring
+  const smoothDegrees = useSpring(degrees, { stiffness: 100, damping: 30 })
+
+  // Step 3: map degrees 0–180 to a color
+  const hue = useTransform(smoothDegrees, [0, 180], [240, 0])
+</script>
+
+<div style="color: hsl({$hue}, 80%, 50%)">Scroll-driven color</div>
+```
+
+## How it works
+
+- The mapping form uses `derived` from `svelte/store` to recompute when the source changes.
+- It finds the active segment — the pair of input stops that bracket the current value — then linearly interpolates the corresponding output stops.
+- If `ease` is provided, it shapes the 0–1 progress before the mix step.
+- If `mixer` is provided, it replaces linear interpolation. For numeric outputs a built-in linear mixer is used.
+- Descending input ranges are supported. Segment stops that are equal produce zero progress.
+
+<Warning>
+  `input` and `output` arrays must be the same length. `useTransform` throws if they differ.
+</Warning>
+
+## See also
+
+- [useTime](/motion-values/use-time) — time source for continuous mappings
+- [useScroll](/motion-values/use-scroll) — scroll progress source
+- [useSpring](/motion-values/use-spring) — smooth a transformed value with physics
+- [useVelocity](/motion-values/use-velocity) — derive velocity to feed into transforms

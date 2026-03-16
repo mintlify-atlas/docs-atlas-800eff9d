@@ -1,0 +1,197 @@
+---
+title: "Motion components"
+description: "Understand how the motion object works and which HTML and SVG elements are available."
+---
+
+## The `motion` object
+
+Svelte Motion exports a single `motion` object. Each property on it is a Svelte component that
+wraps the corresponding HTML or SVG element and adds animation capabilities.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<!-- Same as a regular <div> but with animation props available -->
+<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    Content
+</motion.div>
+```
+
+Every `motion.<tag>` component:
+
+- Renders the real HTML or SVG element directly — no wrapper elements added.
+- Accepts all standard HTML attributes (`class`, `style`, `id`, event handlers, etc.).
+- Adds the animation props described in [Animation props](/concepts/animation-props).
+
+## Supported HTML tags
+
+The following commonly-used HTML tags are available as motion components:
+
+| Category | Tags |
+|---|---|
+| **Layout** | `div`, `section`, `article`, `aside`, `main`, `header`, `footer`, `nav`, `figure`, `figcaption` |
+| **Typography** | `p`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `span`, `a`, `strong`, `em`, `b`, `i`, `blockquote`, `pre`, `code` |
+| **Interactive** | `button`, `form`, `input`, `textarea`, `select`, `label`, `fieldset`, `details`, `summary`, `dialog` |
+| **Media** | `img`, `video`, `audio`, `canvas`, `picture`, `iframe` |
+| **List** | `ul`, `ol`, `li`, `dl`, `dt`, `dd` |
+| **Table** | `table`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td`, `caption` |
+| **Inline** | `abbr`, `cite`, `del`, `ins`, `mark`, `kbd`, `samp`, `small`, `sub`, `sup`, `time`, `u`, `s`, `q` |
+
+And many more — the complete list covers virtually all standard HTML elements.
+
+### Excluded tags
+
+The following tags are excluded from generation because they are not appropriate for animation:
+
+```
+script  style  link  meta  title  head  html  body
+```
+
+## SVG support
+
+All common SVG elements are available, enabling path drawing, shape animations, and filter effects:
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<svg width="200" height="200" viewBox="0 0 200 200">
+    <motion.circle
+        cx="100"
+        cy="100"
+        r="80"
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5 }}
+    />
+</svg>
+```
+
+### SVG path animation
+
+Animate `pathLength`, `pathOffset`, and `pathSpacing` on `<motion.path>` for draw-on effects:
+
+```svelte
+<svg viewBox="0 0 200 200" width="200" height="200">
+    <motion.path
+        d="M 10 100 L 190 100"
+        stroke="black"
+        stroke-width="4"
+        fill="none"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 1.5, ease: "easeInOut" }}
+    />
+</svg>
+```
+
+Available SVG motion components include: `svg`, `path`, `circle`, `rect`, `ellipse`, `line`,
+`polyline`, `polygon`, `g`, `defs`, `clippath`, `mask`, `filter`, `lineargradient`,
+`radialgradient`, `stop`, `text`, `tspan`, `textpath`, `image`, `use`, `symbol`, `marker`, and
+all SVG filter primitive elements (`feblend`, `fecolormatrix`, `fegaussianblur`, etc.).
+
+## Standard HTML attributes
+
+All standard HTML attributes pass through to the underlying element:
+
+```svelte
+<motion.button
+    class="btn btn-primary"
+    style="border-radius: 8px;"
+    id="submit-btn"
+    type="submit"
+    disabled={isLoading}
+    onclick={() => handleClick()}
+    animate={{ opacity: isLoading ? 0.6 : 1 }}
+>
+    Submit
+</motion.button>
+```
+
+Animation props (`initial`, `animate`, `exit`, `transition`, `whileHover`, etc.) are consumed by
+the motion component and are not forwarded to the DOM element.
+
+## The `ref` prop
+
+Use `ref` to get a reference to the underlying DOM element. In Svelte 5, bind it to a `$state`
+variable:
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let el = $state<HTMLDivElement | null>(null)
+
+    $effect(() => {
+        if (el) {
+            console.log('Element dimensions:', el.getBoundingClientRect())
+        }
+    })
+</script>
+
+<motion.div
+    bind:ref={el}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+>
+    Content
+</motion.div>
+```
+
+The `ref` type is `HTMLElement | null` (or `SVGElement | null` for SVG tags).
+
+## Children and void elements
+
+Most motion components accept children via Svelte snippets:
+
+```svelte
+<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <p>This is a child element.</p>
+</motion.div>
+```
+
+Void elements (`br`, `hr`, `img`, `input`, `area`, `base`, `col`, `embed`, `link`, `meta`,
+`param`, `source`, `track`, `wbr`) do not accept children, matching standard HTML behaviour:
+
+```svelte
+<!-- Void element — no children -->
+<motion.img
+    src="/hero.jpg"
+    alt="Hero image"
+    initial={{ opacity: 0, scale: 1.05 }}
+    animate={{ opacity: 1, scale: 1 }}
+/>
+
+<!-- Void element — no children -->
+<motion.input
+    type="text"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+/>
+```
+
+## The `key` prop
+
+When a motion component is a direct child of `AnimatePresence`, you must provide a unique `key`
+prop. This lets the library track enter and exit state:
+
+```svelte
+<AnimatePresence>
+    {#if isVisible}
+        <motion.div key="hero-card" exit={{ opacity: 0 }}>
+            Content
+        </motion.div>
+    {/if}
+</AnimatePresence>
+```
+
+<Warning>
+  Omitting `key` on a direct child of `AnimatePresence` throws a runtime error: *"motion elements
+  that are direct children of AnimatePresence must have a `key` prop"*.
+</Warning>
+
+Nested motion components inside `AnimatePresence` (i.e., not direct children) do not require
+`key`.

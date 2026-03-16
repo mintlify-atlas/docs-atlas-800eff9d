@@ -1,0 +1,175 @@
+---
+title: "In View"
+description: "Animate elements as they enter and leave the viewport using IntersectionObserver."
+---
+
+The `whileInView` prop animates a `motion.*` element when it enters the browser viewport, then reverts to its baseline state when it scrolls out. This is the primary building block for scroll-triggered animations.
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    style="padding: 2rem; background: #f3f4f6; border-radius: 12px;"
+>
+    I fade in when scrolled into view
+</motion.div>
+```
+
+<Note>
+  When `initial` is set, the element starts at the `initial` state and animates to `whileInView` when it enters the viewport. When the element leaves the viewport, it animates back to the `initial` state.
+</Note>
+
+## How it works
+
+Svelte Motion uses the native `IntersectionObserver` API with a `threshold: 0`, meaning the animation fires as soon as **any part of the element** enters or leaves the viewport. No scroll event listeners are used.
+
+```typescript
+// From inView.ts
+const observer = new IntersectionObserver(
+    (entries) => {
+        for (const entry of entries) {
+            if (entry.isIntersecting && !hasAnimated) {
+                // Animate to whileInView state
+            } else if (!entry.isIntersecting && hasAnimated) {
+                // Revert to baseline state
+            }
+        }
+    },
+    { threshold: 0 }
+)
+```
+
+## Fade in on scroll
+
+A common pattern is to fade and slide elements in from below as the user scrolls down.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.section
+    initial={{ opacity: 0, y: 48 }}
+    whileInView={{ opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } }}
+    style="padding: 3rem; background: white; border-radius: 16px; margin-bottom: 2rem;"
+>
+    <h2>Section heading</h2>
+    <p>This section slides up into view as you scroll.</p>
+</motion.section>
+```
+
+## Per-gesture transition
+
+Embed a `transition` key inside the `whileInView` object to control the enter animation. The exit (viewport leave) animation uses the component's merged transition.
+
+```svelte
+<motion.div
+    initial={{ opacity: 0, scale: 0.92 }}
+    whileInView={{
+        opacity: 1,
+        scale: 1,
+        transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+    }}
+/>
+```
+
+## Multiple elements
+
+Each `motion.*` element manages its own `IntersectionObserver` instance, so multiple elements on the page all animate independently.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    const items = [
+        { id: 1, label: 'First card', color: '#6366f1' },
+        { id: 2, label: 'Second card', color: '#8b5cf6' },
+        { id: 3, label: 'Third card', color: '#a855f7' }
+    ]
+</script>
+
+{#each items as item (item.id)}
+    <motion.div
+        initial={{ opacity: 0, x: -24 }}
+        whileInView={{ opacity: 1, x: 0, transition: { duration: 0.4 } }}
+        style="
+            padding: 1.5rem;
+            background: {item.color};
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        "
+    >
+        {item.label}
+    </motion.div>
+{/each}
+```
+
+## Callbacks
+
+Use `onInViewStart` and `onInViewEnd` to run side effects when the element enters or leaves the viewport.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let isVisible = $state(false)
+</script>
+
+<motion.div
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    onInViewStart={() => {
+        isVisible = true
+        console.log('entered viewport')
+    }}
+    onInViewEnd={() => {
+        isVisible = false
+        console.log('left viewport')
+    }}
+>
+    Visibility: {isVisible ? 'in view' : 'out of view'}
+</motion.div>
+```
+
+## Baseline restoration
+
+When the element leaves the viewport, Svelte Motion computes a baseline from the keys present in `whileInView` and animates them back. The baseline resolution order is:
+
+1. Value from `animate` prop (if that key is present)
+2. Value from `initial` prop (if that key is present)
+3. Neutral transform default (`scale: 1`, `opacity: 1`, `x: 0`, etc.)
+4. Computed CSS value
+
+Only the keys that `whileInView` modified are restored — other animated properties are not affected.
+
+<Warning>
+  `whileInView` does not yet expose Framer Motion-style `viewport` options (e.g., `once`, `margin`, `amount`). The observer fires on any intersection and always reverts on exit. This is a known limitation.
+</Warning>
+
+## API reference
+
+<ParamField path="props.whileInView" type="object">
+  Animation target applied while the element is intersecting the viewport. When the element leaves the viewport, the changed keys revert to baseline. Accepts any animatable CSS property, plus an optional nested `transition` key.
+
+  ```svelte
+  <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="props.onInViewStart" type="() => void">
+  Callback fired when the element enters the viewport (intersection begins).
+</ParamField>
+
+<ParamField path="props.onInViewEnd" type="() => void">
+  Callback fired when the element leaves the viewport (intersection ends).
+</ParamField>

@@ -1,0 +1,266 @@
+---
+title: "Exit Animations"
+description: "Animate motion components as they are removed from the DOM using the exit prop and AnimatePresence."
+---
+
+Svelte destroys components synchronously when they are conditionally removed. To animate an element out before it disappears, you need two things:
+
+1. Wrap the conditional content with `AnimatePresence`.
+2. Add an `exit` prop to the motion component describing where it should animate to.
+
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from '@humanspeak/svelte-motion'
+
+  let show = $state(true)
+</script>
+
+<AnimatePresence>
+  {#if show}
+    <motion.div
+      key="box"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+`AnimatePresence` intercepts the unmount, clones the element at its last known position, plays the `exit` animation on the clone, then removes the clone when the animation finishes.
+
+## The `exit` prop
+
+The `exit` prop accepts the same values as `animate`:
+
+<Tabs>
+  <Tab title="Keyframe object">
+    Pass an object with CSS properties to animate to:
+
+    ```svelte
+    <motion.div
+      key="card"
+      exit={{ opacity: 0, y: -20, scale: 0.95 }}
+    />
+    ```
+  </Tab>
+  <Tab title="Variant key">
+    Reference a named state from your `variants` map:
+
+    ```svelte
+    <script lang="ts">
+      import { motion, AnimatePresence, type Variants } from '@humanspeak/svelte-motion'
+
+      const variants: Variants = {
+        hidden: { opacity: 0, y: 20 },
+        visible: { opacity: 1, y: 0 },
+        exit: { opacity: 0, y: -20 }
+      }
+    </script>
+
+    <AnimatePresence>
+      {#if show}
+        <motion.div
+          key="item"
+          variants={variants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+        />
+      {/if}
+    </AnimatePresence>
+    ```
+  </Tab>
+</Tabs>
+
+## Overriding the exit transition
+
+By default the exit animation uses a `0.35s` duration. You can override it at several levels. Later sources win:
+
+| Priority | Source |
+|----------|--------|
+| 1 (lowest) | Default: `{ duration: 0.35 }` |
+| 2 | Component `transition` prop |
+| 3 (highest) | `exit.transition` inline override |
+
+### Using the component `transition` prop
+
+Set `transition` on the motion component to control both enter and exit timing:
+
+```svelte
+<motion.div
+  key="box"
+  initial={{ opacity: 0 }}
+  animate={{ opacity: 1 }}
+  exit={{ opacity: 0 }}
+  transition={{ duration: 0.4, ease: 'easeOut' }}
+/>
+```
+
+### Using `exit.transition` for exit-specific timing
+
+Embed a `transition` key inside the `exit` object to apply settings only to the exit animation:
+
+```svelte
+<motion.div
+  key="card"
+  initial={{ opacity: 0, scale: 0.9 }}
+  animate={{ opacity: 1, scale: 1 }}
+  exit={{
+    opacity: 0,
+    scale: 0.9,
+    transition: { duration: 0.15, ease: 'easeIn' }
+  }}
+  transition={{ duration: 0.3 }}
+/>
+<!-- Exit runs at 0.15s; enter runs at 0.3s -->
+```
+
+## Exit with variants
+
+Variants keep your animation states named and reusable, which is especially useful when the same component appears in multiple places:
+
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence, type Variants } from '@humanspeak/svelte-motion'
+
+  let items = $state([{ id: 1 }, { id: 2 }, { id: 3 }])
+
+  const card: Variants = {
+    hidden:  { opacity: 0, y: 24, scale: 0.95 },
+    visible: { opacity: 1, y: 0,  scale: 1 },
+    removed: { opacity: 0, y: -24, scale: 0.95 }
+  }
+
+  function remove(id: number) {
+    items = items.filter(i => i.id !== id)
+  }
+</script>
+
+<AnimatePresence>
+  {#each items as item (item.id)}
+    <motion.div
+      key={String(item.id)}
+      variants={card}
+      initial="hidden"
+      animate="visible"
+      exit="removed"
+      transition={{ duration: 0.25 }}
+    >
+      <button onclick={() => remove(item.id)}>Remove</button>
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+## Conditional rendering patterns
+
+### `{#if}` / `{:else}`
+
+The most common pattern. Only one branch is mounted at a time:
+
+```svelte
+<AnimatePresence>
+  {#if view === 'list'}
+    <motion.div
+      key="list"
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+    >
+      List view
+    </motion.div>
+  {:else}
+    <motion.div
+      key="grid"
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 20 }}
+    >
+      Grid view
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+<Tip>
+  Give each branch a distinct `key` so AnimatePresence treats them as separate elements. Without distinct keys, exit animations will not run on view changes.
+</Tip>
+
+### Using `{#key}` to re-trigger animations
+
+The `{#key}` block destroys and recreates its content whenever the key expression changes. Combine it with `AnimatePresence` to animate content changes:
+
+```svelte
+<AnimatePresence mode="wait">
+  {#key currentStep}
+    <motion.div
+      key={String(currentStep)}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.2 }}
+    >
+      Step {currentStep}
+    </motion.div>
+  {/key}
+</AnimatePresence>
+```
+
+### Dynamic list with removal
+
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from '@humanspeak/svelte-motion'
+
+  let notifications = $state([
+    { id: 'a', text: 'Upload complete' },
+    { id: 'b', text: 'New message' }
+  ])
+
+  function dismiss(id: string) {
+    notifications = notifications.filter(n => n.id !== id)
+  }
+</script>
+
+<AnimatePresence>
+  {#each notifications as n (n.id)}
+    <motion.div
+      key={n.id}
+      initial={{ opacity: 0, x: 100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+    >
+      {n.text}
+      <button onclick={() => dismiss(n.id)}>×</button>
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+## Key requirement recap
+
+<Warning>
+  Every **direct** child of `AnimatePresence` must have a `key` prop. Deeply nested motion components do not require `key` — only the immediate children of the `AnimatePresence` wrapper.
+</Warning>
+
+```svelte
+<!-- Correct: key on the direct child -->
+<AnimatePresence>
+  {#if show}
+    <motion.div key="panel">
+      <motion.span animate={{ opacity: 1 }}>No key needed here</motion.span>
+    </motion.div>
+  {/if}
+</AnimatePresence>
+
+<!-- Wrong: no key on direct child -->
+<AnimatePresence>
+  {#if show}
+    <motion.div exit={{ opacity: 0 }}>
+      <!-- exit will not work -->
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```

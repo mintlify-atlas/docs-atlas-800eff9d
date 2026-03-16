@@ -1,0 +1,299 @@
+---
+title: "Motion props"
+description: "Type definitions for all props accepted by motion components, including MotionProps, HTMLElementProps, and related types."
+---
+
+## MotionProps
+
+Base props shared by all motion components.
+
+```typescript
+import type { MotionProps } from '@humanspeak/svelte-motion'
+```
+
+### Animation props
+
+<ParamField path="variants" type="Variants">
+  Named animation states. Keys are referenced by `initial`, `animate`, and `exit`.
+</ParamField>
+
+<ParamField path="initial" type="MotionInitial">
+  Starting state before the enter animation. Accepts a `DOMKeyframesDefinition`, a variant key string, or `false` to skip the initial animation and render directly at the animated state.
+</ParamField>
+
+<ParamField path="animate" type="MotionAnimate">
+  Target animation state. Accepts a `DOMKeyframesDefinition` or a variant key string.
+</ParamField>
+
+<ParamField path="exit" type="MotionExit">
+  State to animate to when the component is removed inside `AnimatePresence`. Accepts a `DOMKeyframesDefinition` or a variant key string.
+</ParamField>
+
+<ParamField path="transition" type="MotionTransition">
+  Global animation configuration (`AnimationOptions`). Controls duration, easing, delay, spring physics, and more.
+</ParamField>
+
+### Gesture animation props
+
+<ParamField path="whileHover" type="MotionWhileHover">
+  Animation state applied while a true pointer hover is active (not emulated touch). Accepts a `DOMKeyframesDefinition` with optional `transition` override.
+</ParamField>
+
+<ParamField path="whileTap" type="MotionWhileTap">
+  Animation state applied during a tap/click gesture (pointerdown through pointerup). Accepts a `DOMKeyframesDefinition`.
+</ParamField>
+
+<ParamField path="whileFocus" type="MotionWhileFocus">
+  Animation state applied while the element holds keyboard focus. Accepts a `DOMKeyframesDefinition` with optional `transition` override.
+</ParamField>
+
+<ParamField path="whileDrag" type="MotionWhileDrag">
+  Animation state applied during a drag gesture. Reverts to baseline on drag end. Accepts a `DOMKeyframesDefinition` with optional `transition` override.
+</ParamField>
+
+<ParamField path="whileInView" type="MotionWhileInView">
+  Animation state applied while the element is visible in the viewport. Reverts when it leaves. Accepts a `DOMKeyframesDefinition` with optional `transition` override.
+</ParamField>
+
+### Layout props
+
+<ParamField path="layout" type="boolean | 'position'">
+  Enable FLIP layout animations. Pass `true` to animate all layout changes, or `"position"` to limit animation to translation only.
+</ParamField>
+
+<ParamField path="layoutId" type="string">
+  Shared layout animation identifier. Elements with matching `layoutId` animate smoothly between positions when they mount/unmount.
+</ParamField>
+
+### Drag props
+
+<ParamField path="drag" type="DragAxis">
+  Enable drag gestures. `true` enables both axes, `"x"` or `"y"` locks to one axis.
+</ParamField>
+
+<ParamField path="dragConstraints" type="DragConstraints">
+  Constrain dragging to pixel bounds `{ top?, left?, right?, bottom? }` or to an `HTMLElement`'s bounding box.
+</ParamField>
+
+<ParamField path="dragElastic" type="number">
+  Elasticity when overdragging beyond constraints. `0` = none, `1` = full.
+</ParamField>
+
+<ParamField path="dragMomentum" type="boolean" default="true">
+  Continue with momentum/inertia after pointer release.
+</ParamField>
+
+<ParamField path="dragTransition" type="DragTransition">
+  Configure inertia/bounce physics for the post-release momentum animation.
+</ParamField>
+
+<ParamField path="dragDirectionLock" type="boolean">
+  Lock movement to the first detected axis after initial movement.
+</ParamField>
+
+<ParamField path="dragPropagation" type="boolean">
+  Allow drag events to bubble to a parent draggable element. When `false`, a shared lock prevents nested drags.
+</ParamField>
+
+<ParamField path="dragSnapToOrigin" type="boolean">
+  On pointer release, animate back to origin `(0, 0)`.
+</ParamField>
+
+<ParamField path="dragListener" type="boolean" default="true">
+  Enable the built-in pointer event listener. Set to `false` when using `dragControls` exclusively.
+</ParamField>
+
+<ParamField path="dragControls" type="DragControls">
+  Imperative controls for starting a drag from another element. Created with `createDragControls()`.
+</ParamField>
+
+### Other props
+
+<ParamField path="key" type="string">
+  Unique key for `AnimatePresence` tracking. Required when the component is inside an `AnimatePresence` to enable enter/exit animations.
+</ParamField>
+
+<ParamField path="style" type="string">
+  Inline CSS style string.
+</ParamField>
+
+<ParamField path="class" type="string">
+  CSS class names.
+</ParamField>
+
+<ParamField path="ref" type="HTMLElement | null">
+  Ref binding for the underlying DOM element.
+</ParamField>
+
+### Lifecycle callbacks
+
+<ParamField path="onAnimationStart" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called just before a main `animate` transition starts.
+</ParamField>
+
+<ParamField path="onAnimationComplete" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called after a main `animate` transition completes.
+</ParamField>
+
+<ParamField path="onHoverStart" type="() => void">
+  Called when a true hover gesture starts.
+</ParamField>
+
+<ParamField path="onHoverEnd" type="() => void">
+  Called when a true hover gesture ends.
+</ParamField>
+
+<ParamField path="onFocusStart" type="() => void">
+  Called when the element receives keyboard focus.
+</ParamField>
+
+<ParamField path="onFocusEnd" type="() => void">
+  Called when the element loses keyboard focus.
+</ParamField>
+
+<ParamField path="onInViewStart" type="() => void">
+  Called when the element enters the viewport.
+</ParamField>
+
+<ParamField path="onInViewEnd" type="() => void">
+  Called when the element leaves the viewport.
+</ParamField>
+
+<ParamField path="onTapStart" type="() => void">
+  Called when a tap gesture starts (pointerdown recognized).
+</ParamField>
+
+<ParamField path="onTap" type="() => void">
+  Called when a tap gesture ends successfully (pointerup).
+</ParamField>
+
+<ParamField path="onTapCancel" type="() => void">
+  Called when a tap gesture is cancelled (pointercancel).
+</ParamField>
+
+<ParamField path="onDragStart" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when a drag gesture starts.
+</ParamField>
+
+<ParamField path="onDrag" type="(event: PointerEvent, info: DragInfo) => void">
+  Called on each pointer move during a drag.
+</ParamField>
+
+<ParamField path="onDragEnd" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when a drag gesture ends.
+</ParamField>
+
+<ParamField path="onDirectionLock" type="(axis: 'x' | 'y') => void">
+  Called once when drag direction is locked to an axis.
+</ParamField>
+
+<ParamField path="onDragTransitionEnd" type="() => void">
+  Called when the post-drag transition finishes on all axes.
+</ParamField>
+
+---
+
+## HTMLElementProps
+
+Extends `MotionProps` for regular HTML elements that can contain children.
+
+```typescript
+import type { HTMLElementProps } from '@humanspeak/svelte-motion'
+
+type HTMLElementProps = MotionProps & {
+  children?: Snippet
+  ref?: HTMLElement | null
+  [key: string]: unknown
+}
+```
+
+The `[key: string]: unknown` index signature allows any additional HTML attribute to be passed through to the underlying element.
+
+---
+
+## HTMLVoidElementProps
+
+Extends `MotionProps` for void HTML elements (`img`, `input`, `br`, etc.) that cannot contain children.
+
+```typescript
+import type { HTMLVoidElementProps } from '@humanspeak/svelte-motion'
+
+type HTMLVoidElementProps = MotionProps & {
+  ref?: HTMLElement | null
+  [key: string]: unknown
+  children?: never
+}
+```
+
+The `children?: never` field produces a TypeScript error if you attempt to pass children to a void element component.
+
+---
+
+## MotionConfigProps
+
+Props accepted by the `<MotionConfig>` component. Provides a default `transition` for all descendant motion components.
+
+```typescript
+import type { MotionConfigProps } from '@humanspeak/svelte-motion'
+
+type MotionConfigProps = {
+  transition?: MotionTransition
+}
+```
+
+```svelte
+<MotionConfig transition={{ duration: 0.3, ease: 'easeInOut' }}>
+  <motion.div animate={{ opacity: 1 }} />
+  <motion.div animate={{ scale: 1 }} />
+</MotionConfig>
+```
+
+---
+
+## AnimatePresenceMode
+
+Controls how enter and exit animations are coordinated inside `<AnimatePresence>`.
+
+```typescript
+import type { AnimatePresenceMode } from '@humanspeak/svelte-motion'
+
+type AnimatePresenceMode = 'sync' | 'wait' | 'popLayout'
+```
+
+| Value | Behavior |
+|---|---|
+| `"sync"` | Default. Enter and exit animations run simultaneously. |
+| `"wait"` | Exit animations complete before enter animations start. |
+| `"popLayout"` | Like `sync`, but exiting elements are immediately removed from layout flow. |
+
+---
+
+## Individual prop types
+
+All individual prop types are exported and can be imported directly:
+
+```typescript
+import type {
+  MotionInitial,
+  MotionAnimate,
+  MotionExit,
+  MotionTransition,
+  MotionWhileHover,
+  MotionWhileTap,
+  MotionWhileFocus,
+  MotionWhileDrag,
+  MotionWhileInView
+} from '@humanspeak/svelte-motion'
+```
+
+| Type | Definition |
+|---|---|
+| `MotionInitial` | `DOMKeyframesDefinition \| string \| false \| undefined` |
+| `MotionAnimate` | `DOMKeyframesDefinition \| string \| undefined` |
+| `MotionExit` | `(Record<string, unknown> & { transition?: AnimationOptions }) \| DOMKeyframesDefinition \| string \| undefined` |
+| `MotionTransition` | `AnimationOptions \| undefined` |
+| `MotionWhileHover` | `(Record<string, unknown> & { transition?: AnimationOptions }) \| DOMKeyframesDefinition \| undefined` |
+| `MotionWhileTap` | `DOMKeyframesDefinition \| undefined` |
+| `MotionWhileFocus` | `(Record<string, unknown> & { transition?: AnimationOptions }) \| DOMKeyframesDefinition \| undefined` |
+| `MotionWhileDrag` | `(Record<string, unknown> & { transition?: AnimationOptions }) \| DOMKeyframesDefinition \| undefined` |
+| `MotionWhileInView` | `(Record<string, unknown> & { transition?: AnimationOptions }) \| DOMKeyframesDefinition \| undefined` |

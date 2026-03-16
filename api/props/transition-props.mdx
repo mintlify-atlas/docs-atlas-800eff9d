@@ -1,0 +1,213 @@
+---
+title: "Transition props"
+description: "Configure the timing, easing, and physics of animations using the transition prop."
+---
+
+The `transition` prop (type `AnimationOptions` from the `motion` package) controls how an animation moves between states. It is accepted by all motion components and by `MotionConfig`.
+
+## Usage
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: 8 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.4, ease: 'easeOut' }}
+/>
+```
+
+You can also set per-property transitions by nesting an `AnimationOptions` object under the CSS property name:
+
+```svelte
+<motion.div
+  animate={{ opacity: 1, scale: 1 }}
+  transition={{
+    duration: 0.4,
+    scale: { type: 'spring', visualDuration: 0.4, bounce: 0.5 }
+  }}
+/>
+```
+
+## Common options
+
+<ParamField body="duration" type="number">
+  The length of the animation in seconds.
+
+  ```svelte
+  <motion.div animate={{ x: 100 }} transition={{ duration: 0.5 }} />
+  ```
+</ParamField>
+
+<ParamField body="delay" type="number">
+  Time in seconds to wait before starting the animation.
+
+  ```svelte
+  <motion.div animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.4 }} />
+  ```
+</ParamField>
+
+<ParamField body="ease" type="string | number[]">
+  The easing function applied to the animation curve.
+
+  **Named easings:**
+
+  | Value | Description |
+  | --- | --- |
+  | `"linear"` | Constant speed from start to finish. |
+  | `"easeIn"` | Starts slow, ends fast. |
+  | `"easeOut"` | Starts fast, ends slow. |
+  | `"easeInOut"` | Starts and ends slow, fast in the middle. |
+
+  **Custom cubic bezier:**
+
+  Pass a four-element array of numbers in the format `[x1, y1, x2, y2]`:
+
+  ```svelte
+  <motion.div
+    animate={{ x: 100 }}
+    transition={{ ease: [0.25, 0.46, 0.45, 0.94] }}
+  />
+  ```
+
+  The package also exports named easing helpers from `motion` that can be used directly:
+
+  ```typescript
+  import { easeIn, easeOut, easeInOut, cubicBezier, backIn, backOut, backInOut,
+           circIn, circOut, circInOut, anticipate } from '@humanspeak/svelte-motion'
+  ```
+</ParamField>
+
+<ParamField body="type" type="string">
+  The animation engine to use.
+
+  | Value | Description |
+  | --- | --- |
+  | `"tween"` | Default. Time-based animation governed by `duration` and `ease`. |
+  | `"spring"` | Physics-based spring animation. See [Spring options](#spring-options). |
+  | `"inertia"` | Momentum-based deceleration. Used internally for drag. |
+
+  ```svelte
+  <motion.div animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 300 }} />
+  ```
+</ParamField>
+
+## Repeat options
+
+<ParamField body="repeat" type="number">
+  Number of times to repeat the animation. Use `Infinity` for a looping animation.
+
+  ```svelte
+  <motion.div
+    animate={{ rotate: 360 }}
+    transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+  />
+  ```
+</ParamField>
+
+<ParamField body="repeatType" type="'loop' | 'reverse' | 'mirror'">
+  How the animation behaves on each repeat.
+
+  | Value | Behavior |
+  | --- | --- |
+  | `"loop"` | Restarts from the beginning on each repeat. |
+  | `"reverse"` | Alternates direction on each repeat (A→B, B→A, A→B…). |
+  | `"mirror"` | Like reverse but easing is also mirrored. |
+</ParamField>
+
+<ParamField body="repeatDelay" type="number">
+  Time in seconds to wait between each repeat.
+
+  ```svelte
+  <motion.div
+    animate={{ opacity: [1, 0] }}
+    transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 1 }}
+  />
+  ```
+</ParamField>
+
+<ParamField body="times" type="number[]">
+  An array of progress values (between `0` and `1`) that map to each keyframe when animating between multiple values. Must have the same length as the keyframes array.
+
+  ```svelte
+  <motion.div
+    animate={{ opacity: [0, 1, 0] }}
+    transition={{ duration: 2, times: [0, 0.25, 1] }}
+  />
+  ```
+</ParamField>
+
+## Spring options
+
+When `type: 'spring'` is set, the following physics parameters control the spring behavior. Spring animations ignore `duration` and `ease`.
+
+<ParamField body="stiffness" type="number">
+  The stiffness of the spring. Higher values create a snappier, more rigid animation.
+
+  ```svelte
+  <motion.div animate={{ x: 100 }} transition={{ type: 'spring', stiffness: 500 }} />
+  ```
+</ParamField>
+
+<ParamField body="damping" type="number">
+  The amount of friction applied against the spring. Lower values allow more oscillation; `0` results in infinite oscillation.
+</ParamField>
+
+<ParamField body="mass" type="number">
+  The mass of the moving element. Higher mass results in more momentum and a slower, heavier feel.
+</ParamField>
+
+<ParamField body="bounce" type="number">
+  Shorthand for controlling the bounciness of the spring. A value of `0` is critically damped (no bounce); `1` is very bouncy. Used together with `visualDuration`.
+
+  ```svelte
+  <motion.div
+    animate={{ scale: 1 }}
+    transition={{ type: 'spring', visualDuration: 0.4, bounce: 0.5 }}
+  />
+  ```
+</ParamField>
+
+<ParamField body="visualDuration" type="number">
+  A duration in seconds that the spring animation should approximate visually. Used with `bounce` as an alternative to `stiffness` / `damping` / `mass` for more intuitive configuration.
+</ParamField>
+
+<ParamField body="restSpeed" type="number">
+  The velocity threshold (in units per second) below which the spring is considered at rest.
+</ParamField>
+
+<ParamField body="restDelta" type="number">
+  The distance threshold from the target below which the spring is considered at rest.
+</ParamField>
+
+## Easing functions
+
+The following easing helpers are re-exported from the underlying `motion` library and can be imported directly:
+
+```typescript
+import {
+  easeIn,
+  easeOut,
+  easeInOut,
+  cubicBezier,
+  backIn,
+  backOut,
+  backInOut,
+  circIn,
+  circOut,
+  circInOut,
+  anticipate
+} from '@humanspeak/svelte-motion'
+```
+
+| Function | Description |
+| --- | --- |
+| `easeIn` | Accelerates into the animation. |
+| `easeOut` | Decelerates out of the animation. |
+| `easeInOut` | Accelerates in, decelerates out. |
+| `cubicBezier(x1, y1, x2, y2)` | Custom cubic bezier curve. |
+| `backIn` | Overshoots slightly at the start. |
+| `backOut` | Overshoots slightly at the end. |
+| `backInOut` | Overshoots at both ends. |
+| `circIn` | Circular easing in. |
+| `circOut` | Circular easing out. |
+| `circInOut` | Circular easing both ends. |
+| `anticipate` | Pulls back before moving forward. |

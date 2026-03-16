@@ -1,0 +1,216 @@
+---
+title: "useAnimationFrame"
+description: "Run a callback on every animation frame, receiving the elapsed timestamp, with automatic cleanup via Svelte's $effect."
+---
+
+`useAnimationFrame` starts a `requestAnimationFrame` loop and calls your callback once per frame with the current `DOMHighResTimeStamp`. Return the function it returns from a `$effect` to cancel the loop automatically when the component unmounts.
+
+```svelte
+<script>
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let el: HTMLDivElement
+
+  $effect(() => {
+    return useAnimationFrame((time) => {
+      if (!el) return
+      el.style.transform = `rotateY(${time / 10}deg)`
+    })
+  })
+</script>
+
+<div bind:this={el}>Rotating content</div>
+```
+
+## Signature
+
+```ts
+function useAnimationFrame(
+  callback: (time: DOMHighResTimeStamp) => void
+): () => void
+```
+
+### Parameters
+
+<ParamField path="callback" type="(time: DOMHighResTimeStamp) => void" required>
+  A function called once per animation frame. Receives a single argument:
+
+  <Expandable title="Callback argument">
+    <ParamField path="time" type="DOMHighResTimeStamp">
+      Milliseconds elapsed since the browser's time origin (the same value passed by `requestAnimationFrame` natively). Suitable for computing smooth, continuous animations via trigonometric functions.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="cleanup" type="() => void">
+  A function that cancels the animation loop. Return it from a `$effect` to stop the loop on component unmount or when the effect re-runs.
+</ResponseField>
+
+<Note>
+  `useAnimationFrame` is SSR-safe. When called outside a browser environment (where `window` is undefined) it returns a no-op cleanup function and does not start a loop.
+</Note>
+
+## Usage inside `$effect`
+
+Wrap `useAnimationFrame` in a `$effect` and return its cleanup function. Svelte runs the cleanup when the component is destroyed or when the effect re-runs due to a dependency change:
+
+```svelte
+<script>
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let element: HTMLDivElement
+
+  $effect(() => {
+    // Loop starts immediately
+    return useAnimationFrame((time) => {
+      if (!element) return
+      element.style.opacity = String(0.5 + Math.sin(time / 1000) * 0.5)
+    })
+    // Loop stops when this effect is cleaned up
+  })
+</script>
+
+<div bind:this={element}>Pulsing opacity</div>
+```
+
+## Examples
+
+### Custom animation loop
+
+Drive complex, multi-property transforms from a single time value:
+
+```svelte
+<script lang="ts">
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let cube: HTMLDivElement
+
+  $effect(() => {
+    return useAnimationFrame((time) => {
+      if (!cube) return
+
+      const rotate = Math.sin(time / 10000) * 200
+      const y = (1 + Math.sin(time / 1000)) * -50
+
+      cube.style.transform =
+        `translateY(${y}px) rotateX(${rotate}deg) rotateY(${rotate}deg)`
+    })
+  })
+</script>
+
+<div bind:this={cube} style="width: 80px; height: 80px; background: #7C3AED" />
+```
+
+### Physics simulation
+
+Integrate velocity and position manually each frame to implement a simple physics loop:
+
+```svelte
+<script lang="ts">
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let ball: HTMLDivElement
+  let x = 0
+  let y = 0
+  let vx = 2
+  let vy = 1.5
+  let lastTime = 0
+
+  $effect(() => {
+    return useAnimationFrame((time) => {
+      if (!ball) return
+
+      const delta = lastTime === 0 ? 0 : time - lastTime
+      lastTime = time
+
+      x += vx * (delta / 16)
+      y += vy * (delta / 16)
+
+      // Bounce off viewport edges
+      if (x < 0 || x > window.innerWidth - 20) vx *= -1
+      if (y < 0 || y > window.innerHeight - 20) vy *= -1
+
+      ball.style.transform = `translate(${x}px, ${y}px)`
+    })
+  })
+</script>
+
+<div
+  bind:this={ball}
+  style="position: fixed; width: 20px; height: 20px; border-radius: 50%; background: #7C3AED"
+/>
+```
+
+### Smooth rotation
+
+```svelte
+<script>
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let el: HTMLDivElement
+
+  $effect(() => {
+    return useAnimationFrame((time) => {
+      if (!el) return
+      el.style.transform = `rotate(${(time / 10) % 360}deg)`
+    })
+  })
+</script>
+
+<div bind:this={el} style="width: 60px; height: 60px; background: #7C3AED" />
+```
+
+### Oscillating movement
+
+```svelte
+<script>
+  import { useAnimationFrame } from '@humanspeak/svelte-motion'
+
+  let el: HTMLDivElement
+
+  $effect(() => {
+    return useAnimationFrame((time) => {
+      if (!el) return
+      const x = Math.sin(time / 1000) * 100
+      const y = Math.cos(time / 1500) * 50
+      el.style.transform = `translate(${x}px, ${y}px)`
+    })
+  })
+</script>
+
+<div bind:this={el} style="width: 60px; height: 60px; border-radius: 50%; background: #7C3AED" />
+```
+
+## Performance notes
+
+- The loop uses the browser's native `requestAnimationFrame`, which targets the display's refresh rate (typically 60 or 120 fps) and pauses automatically when the tab is not visible.
+- Each callback invocation is synchronous — keep your callback fast to avoid frame drops. Avoid allocating objects or triggering layout recalculation inside the callback where possible.
+- Reading a DOM property such as `offsetWidth` forces layout. If you need layout measurements, read them outside the frame callback and cache the result.
+- For declarative, spring-based or keyframe animations, the `motion` component with `animate` props is more efficient than driving styles manually each frame.
+
+## When to use `useAnimationFrame`
+
+Reach for `useAnimationFrame` when you need frame-level control:
+
+- Time-based procedural animations (e.g. `sin`/`cos` oscillators)
+- Custom physics simulations (velocity, gravity, collisions)
+- Canvas or WebGL rendering loops
+- Direct DOM manipulation that bypasses the component tree for performance
+
+For most UI transitions, prefer the declarative `motion` component.
+
+## See also
+
+<CardGroup cols={3}>
+  <Card title="useTime" icon="clock" href="/motion-values/use-time">
+    A reactive store that tracks elapsed milliseconds without a manual loop.
+  </Card>
+  <Card title="useTransform" icon="sliders" href="/motion-values/use-transform">
+    Map a store value to a new range declaratively.
+  </Card>
+  <Card title="motion component" icon="sparkles" href="/concepts/motion-components">
+    Declarative animations with animate, transition, and gesture props.
+  </Card>
+</CardGroup>

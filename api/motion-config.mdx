@@ -1,0 +1,93 @@
+---
+title: "MotionConfig"
+description: "Provides default animation configuration to all descendant motion components."
+---
+
+`MotionConfig` sets default animation options for all `motion` components in its subtree. Props on individual components are merged with (and take precedence over) the values set by `MotionConfig`.
+
+## Import
+
+```typescript
+import { MotionConfig, motion } from '@humanspeak/svelte-motion'
+```
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+  import { MotionConfig, motion } from '@humanspeak/svelte-motion'
+</script>
+
+<MotionConfig transition={{ duration: 0.4 }}>
+  <motion.div animate={{ scale: 1.05 }} />
+  <motion.div animate={{ opacity: 0.5 }} />
+</MotionConfig>
+```
+
+Both `motion.div` elements above will use `{ duration: 0.4 }` as their default transition without needing to set it on each component individually.
+
+## Props
+
+<ParamField body="transition" type="AnimationOptions">
+  Default transition configuration applied to all descendant motion components. Each component can override individual transition properties by providing its own `transition` prop — the two objects are merged, with the component-level value winning on conflicts.
+
+  ```svelte
+  <MotionConfig transition={{ duration: 0.4, ease: 'easeInOut' }}>
+    <!-- Uses duration: 0.4, ease: 'easeInOut' -->
+    <motion.div animate={{ opacity: 1 }} />
+
+    <!-- Uses duration: 0.2 (overrides MotionConfig), ease: 'easeInOut' (inherited) -->
+    <motion.div animate={{ scale: 1.1 }} transition={{ duration: 0.2 }} />
+  </MotionConfig>
+  ```
+
+  See [Transition props](/api/props/transition-props) for all available `AnimationOptions`.
+</ParamField>
+
+<ParamField body="children" type="Snippet">
+  The content subtree that will receive the configuration defaults.
+</ParamField>
+
+## Current scope
+
+<Warning>
+`MotionConfig` currently only provides `transition` defaults to descendant components. This is partial parity with Framer Motion's `MotionConfig`, which also supports `reducedMotion`, `features`, and `transformPagePoint`. Those options are not yet implemented in `@humanspeak/svelte-motion`.
+</Warning>
+
+## Global transition defaults
+
+A common pattern is to wrap the entire application (or a page layout) in `MotionConfig` to apply consistent animation timing across all motion elements:
+
+```svelte
+<script lang="ts">
+  import { MotionConfig, motion } from '@humanspeak/svelte-motion'
+</script>
+
+<MotionConfig
+  transition={{
+    duration: 0.35,
+    ease: 'easeOut'
+  }}
+>
+  <!-- All motion components in this subtree inherit these defaults -->
+  <main>
+    <motion.header animate={{ y: 0 }} initial={{ y: -20 }} />
+    <motion.section animate={{ opacity: 1 }} initial={{ opacity: 0 }} />
+  </main>
+</MotionConfig>
+```
+
+## Spring transition defaults
+
+```svelte
+<MotionConfig
+  transition={{
+    type: 'spring',
+    stiffness: 300,
+    damping: 20
+  }}
+>
+  <motion.div animate={{ x: 100 }} />
+  <motion.div animate={{ y: 50 }} />
+</MotionConfig>
+```

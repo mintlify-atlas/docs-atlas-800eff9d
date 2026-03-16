@@ -1,97 +1,66 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Svelte Motion"
+description: "Framer Motion-compatible animations for Svelte 5 — motion components, gestures, variants, exit animations, layout animation, and motion values."
 ---
 
-## Setting up
+# Svelte Motion
 
-Get your documentation site up and running in minutes.
+**Svelte Motion** brings a Framer Motion-style API to Svelte 5. Use `motion.<tag>` components with declarative animation props, gesture recognizers, presence orchestration, layout FLIP, and composable motion values.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get a working animation in under 2 minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="motion components" icon="sparkles" href="/concepts/motion-components">
+    The core motion.&lt;tag&gt; API
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Gestures" icon="hand-pointer" href="/gestures/overview">
+    Hover, tap, focus, drag, and in-view
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/motion">
+    Full prop and type reference
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Quick example
 
-Everything you need to create world-class documentation.
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from '@humanspeak/svelte-motion'
+  let show = $state(true)
+</script>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<AnimatePresence>
+  {#if show}
+    <motion.div
+      key="box"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ duration: 0.25 }}
+    />
+  {/if}
+</AnimatePresence>
 
-## Need inspiration?
+<motion.button whileTap={{ scale: 0.97 }} onclick={() => (show = !show)}>
+  Toggle
+</motion.button>
+```
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Installation
+
+<CodeGroup>
+
+```bash npm
+npm install @humanspeak/svelte-motion
+```
+
+```bash pnpm
+pnpm add @humanspeak/svelte-motion
+```
+
+```bash yarn
+yarn add @humanspeak/svelte-motion
+```
+
+</CodeGroup>

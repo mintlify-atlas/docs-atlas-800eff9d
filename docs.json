@@ -1,122 +1,152 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Svelte Motion",
+  "theme": "willow",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#7C3AED",
+    "light": "#EDE9FE",
+    "dark": "#4C1D95"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/humanspeak/svelte-motion"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/humanspeak/svelte-motion"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/motion-components",
+              "concepts/animation-props",
+              "concepts/transitions",
+              "concepts/variants",
+              "concepts/ssr"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Gestures",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "gestures/overview",
+              "gestures/hover",
+              "gestures/tap",
+              "gestures/focus",
+              "gestures/drag",
+              "gestures/in-view"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Animation Patterns",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "animations/animate-presence",
+              "animations/layout",
+              "animations/exit-animations",
+              "animations/keyframes",
+              "animations/scroll"
+            ]
+          },
+          {
+            "group": "Motion Values",
+            "pages": [
+              "motion-values/overview",
+              "motion-values/use-motion-value",
+              "motion-values/use-spring",
+              "motion-values/use-transform",
+              "motion-values/use-time",
+              "motion-values/use-velocity",
+              "motion-values/use-scroll"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "utilities/style-string",
+              "utilities/use-animation-frame",
+              "utilities/use-motion-template",
+              "utilities/use-motion-value-event",
+              "utilities/create-drag-controls"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/framer-motion-migration",
+              "guides/parity-matrix",
+              "guides/sveltekit"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Components",
             "pages": [
-              "api-reference/introduction"
+              "api/motion",
+              "api/animate-presence",
+              "api/motion-config"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Props",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/props/animation-props",
+              "api/props/gesture-props",
+              "api/props/drag-props",
+              "api/props/layout-props",
+              "api/props/transition-props"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/variants",
+              "api/types/motion-props",
+              "api/types/drag-types"
+            ]
+          },
+          {
+            "group": "Hooks & Utilities",
+            "pages": [
+              "api/hooks/use-motion-value",
+              "api/hooks/use-spring",
+              "api/hooks/use-transform",
+              "api/hooks/use-time",
+              "api/hooks/use-velocity",
+              "api/hooks/use-scroll",
+              "api/hooks/use-animation-frame",
+              "api/hooks/use-motion-template",
+              "api/hooks/use-motion-value-event"
+            ]
+          },
+          {
+            "group": "Re-exports",
+            "pages": [
+              "api/reexports/animate",
+              "api/reexports/easing",
+              "api/reexports/utilities"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

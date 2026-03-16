@@ -1,0 +1,270 @@
+---
+title: "Keyframes"
+description: "Animate through multiple values in sequence by passing arrays to animate, with full control over timing and looping."
+---
+
+Pass an **array** of values to any property in `animate` to define a keyframe sequence. Motion animates through each value in order.
+
+```svelte
+<motion.div animate={{ opacity: [0, 1, 0.5, 1] }} />
+```
+
+Keyframes work with any animatable CSS property: `opacity`, `x`, `y`, `scale`, `rotate`, `borderRadius`, colors, and more.
+
+## Basic keyframe animation
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+  animate={{
+    x: [0, 100, -50, 0]
+  }}
+  transition={{ duration: 1.5 }}
+/>
+```
+
+The element moves right to 100px, then left to -50px, then back to origin — all in 1.5 seconds.
+
+## Multi-property keyframes
+
+You can animate multiple properties simultaneously, each with its own keyframe array. Arrays do not have to be the same length, but aligning them with a `times` array is recommended for precise control.
+
+```svelte
+<motion.div
+  animate={{
+    scale: [1, 2, 2, 1, 1],
+    rotate: [0, 0, 180, 180, 0],
+    borderRadius: ['0%', '0%', '50%', '50%', '0%']
+  }}
+  transition={{
+    duration: 2,
+    ease: 'easeInOut',
+    times: [0, 0.2, 0.5, 0.8, 1],
+    repeat: Infinity,
+    repeatDelay: 1
+  }}
+/>
+```
+
+This is the example from the library's keyframes demo: scale, rotate, and borderRadius all step through their sequences together, driven by the same `times` array.
+
+## Controlling keyframe timing with `times`
+
+By default Motion distributes keyframes evenly over the animation duration. The `times` array lets you specify exactly when each keyframe is reached, as a value between `0` (start) and `1` (end).
+
+```svelte
+<motion.div
+  animate={{ opacity: [0, 1, 1, 0] }}
+  transition={{
+    duration: 2,
+    times: [0, 0.1, 0.9, 1]
+    // Fade in quickly (0–10%), hold (10–90%), fade out quickly (90–100%)
+  }}
+/>
+```
+
+<Note>
+  The `times` array must have the same number of entries as the keyframe array.
+</Note>
+
+## Repeating animations
+
+Use the `repeat` option in `transition` to loop a keyframe sequence.
+
+### Infinite loop
+
+```svelte
+<motion.div
+  animate={{ rotate: [0, 360] }}
+  transition={{
+    duration: 1,
+    repeat: Infinity,
+    ease: 'linear'
+  }}
+/>
+```
+
+### Repeat a fixed number of times
+
+```svelte
+<motion.div
+  animate={{ scale: [1, 1.2, 1] }}
+  transition={{
+    duration: 0.4,
+    repeat: 3
+  }}
+/>
+<!-- Plays 4 times total (initial + 3 repeats) -->
+```
+
+### `repeatType`
+
+The `repeatType` option controls what happens when a repeat cycle ends:
+
+| Value | Behaviour |
+|-------|-----------|
+| `'loop'` (default) | Jumps back to start and plays forward again |
+| `'reverse'` | Alternates direction each cycle (forward, backward, forward…) |
+| `'mirror'` | Like reverse but easing is also mirrored |
+
+<CodeGroup>
+
+```svelte loop
+<motion.div
+  animate={{ x: [0, 100] }}
+  transition={{
+    duration: 0.8,
+    repeat: Infinity,
+    repeatType: 'loop'
+  }}
+/>
+```
+
+```svelte reverse
+<motion.div
+  animate={{ x: [0, 100] }}
+  transition={{
+    duration: 0.8,
+    repeat: Infinity,
+    repeatType: 'reverse'
+  }}
+/>
+```
+
+```svelte mirror
+<motion.div
+  animate={{ x: [0, 100] }}
+  transition={{
+    duration: 0.8,
+    repeat: Infinity,
+    repeatType: 'mirror'
+  }}
+/>
+```
+
+</CodeGroup>
+
+### `repeatDelay`
+
+Add a pause between each cycle:
+
+```svelte
+<motion.div
+  animate={{ scale: [1, 2, 2, 1, 1], rotate: [0, 0, 180, 180, 0] }}
+  transition={{
+    duration: 2,
+    ease: 'easeInOut',
+    times: [0, 0.2, 0.5, 0.8, 1],
+    repeat: Infinity,
+    repeatDelay: 1
+  }}
+/>
+<!-- 2s animation, 1s pause, repeat -->
+```
+
+## Easing keyframes
+
+The `ease` option can be a single value applied to the whole animation, or an **array** of easing functions with one entry per transition between keyframes:
+
+```svelte
+<motion.div
+  animate={{ x: [0, 50, 100] }}
+  transition={{
+    duration: 1,
+    ease: ['easeIn', 'easeOut']
+    // easeIn from 0→50, easeOut from 50→100
+  }}
+/>
+```
+
+<Note>
+  When passing an array for `ease`, it should have one fewer entry than the keyframes array (one easing per segment, not per keyframe).
+</Note>
+
+## Keyframes with spring physics
+
+Springs do not support multi-value keyframe arrays — they work best as a single target. Use `type: 'tween'` (the default for keyframe arrays) and pair spring transitions separately for individual properties if needed.
+
+## Practical examples
+
+### Attention pulse
+
+```svelte
+<motion.button
+  animate={{
+    scale: [1, 1.05, 1],
+    boxShadow: [
+      '0 0 0 0px rgba(59, 130, 246, 0)',
+      '0 0 0 8px rgba(59, 130, 246, 0.3)',
+      '0 0 0 0px rgba(59, 130, 246, 0)'
+    ]
+  }}
+  transition={{
+    duration: 1.5,
+    repeat: Infinity,
+    repeatDelay: 0.5
+  }}
+>
+  Subscribe
+</motion.button>
+```
+
+### Loading spinner
+
+```svelte
+<motion.div
+  animate={{ rotate: [0, 360] }}
+  transition={{
+    duration: 0.8,
+    repeat: Infinity,
+    ease: 'linear'
+  }}
+  style="width: 24px; height: 24px; border: 3px solid #e5e7eb; border-top-color: #3b82f6; border-radius: 50%;"
+/>
+```
+
+### Staggered entrance
+
+Combine keyframes with `delay` to stagger items:
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+
+  const items = ['First', 'Second', 'Third', 'Fourth']
+</script>
+
+{#each items as item, i (item)}
+  <motion.div
+    animate={{ opacity: [0, 1], y: [20, 0] }}
+    transition={{ duration: 0.4, delay: i * 0.1 }}
+  >
+    {item}
+  </motion.div>
+{/each}
+```
+
+## Transition options reference
+
+<ParamField body="times" type="number[]">
+  An array of values between `0` and `1` that define when each keyframe is reached. Must have the same length as the keyframe arrays.
+</ParamField>
+
+<ParamField body="repeat" type="number">
+  Number of additional times to play the animation after the first. Use `Infinity` for an endless loop.
+</ParamField>
+
+<ParamField body="repeatType" type="'loop' | 'reverse' | 'mirror'" default="'loop'">
+  Controls playback direction on each repeat cycle.
+</ParamField>
+
+<ParamField body="repeatDelay" type="number">
+  Seconds to wait between repeat cycles.
+</ParamField>
+
+<ParamField body="ease" type="string | string[]">
+  Easing function(s). A single string applies to the whole animation; an array of `n-1` strings applies one per keyframe segment.
+</ParamField>

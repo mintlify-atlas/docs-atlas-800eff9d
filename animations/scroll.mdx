@@ -1,0 +1,284 @@
+---
+title: "Scroll Animations"
+description: "Trigger animations when elements enter the viewport and link animation values to scroll position."
+---
+
+Svelte Motion provides two approaches to scroll-driven UI:
+
+<CardGroup cols={2}>
+  <Card title="whileInView" icon="eye">
+    Trigger an animation when an element enters the viewport. The element animates in on scroll and can reverse when it leaves.
+  </Card>
+  <Card title="useScroll" icon="sliders">
+    Returns Svelte stores that track scroll position and progress. Bind these directly to CSS transforms for hardware-accelerated scroll-linked effects.
+  </Card>
+</CardGroup>
+
+## `whileInView` — viewport-triggered animations
+
+`whileInView` behaves like `animate` but only activates when the element is intersecting the viewport. When the element leaves, it reverts to the `initial` state (or the `animate` state, if set).
+
+Internally it uses `IntersectionObserver`, so there is no scroll event listener overhead.
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: 40 }}
+  whileInView={{ opacity: 1, y: 0 }}
+/>
+```
+
+### Basic reveal on scroll
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+  initial={{ opacity: 0, y: 100, scale: 0.8 }}
+  whileInView={{
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: 'spring',
+      bounce: 0.4,
+      duration: 0.8
+    }
+  }}
+>
+  I animate when scrolled into view!
+</motion.div>
+```
+
+The `transition` can be embedded directly inside `whileInView` to control how the in-view animation runs independently of other transitions on the same element.
+
+### Callbacks
+
+Use `onInViewStart` and `onInViewEnd` to react to viewport entry and exit:
+
+```svelte
+<motion.section
+  initial={{ opacity: 0 }}
+  whileInView={{ opacity: 1 }}
+  onInViewStart={() => console.log('section entered viewport')}
+  onInViewEnd={() => console.log('section left viewport')}
+/>
+```
+
+### Staggered list entering the viewport
+
+To animate a list of items as they scroll into view, add `whileInView` to each item and stagger with `delay`:
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+
+  const items = [
+    { id: 1, label: 'First item' },
+    { id: 2, label: 'Second item' },
+    { id: 3, label: 'Third item' },
+    { id: 4, label: 'Fourth item' }
+  ]
+</script>
+
+{#each items as item, i (item.id)}
+  <motion.div
+    initial={{ opacity: 0, x: -30 }}
+    whileInView={{ opacity: 1, x: 0 }}
+    transition={{ duration: 0.4, delay: i * 0.1 }}
+  >
+    {item.label}
+  </motion.div>
+{/each}
+```
+
+<Note>
+  `whileInView` currently uses a fixed intersection threshold. Framer-style `viewport` option (custom `threshold`, `margin`, `once`) is not yet supported.
+</Note>
+
+## `useScroll` — scroll-linked animations
+
+`useScroll` returns four Svelte readable stores that update on every scroll event:
+
+| Store | Value |
+|-------|-------|
+| `scrollX` | Horizontal scroll position in pixels |
+| `scrollY` | Vertical scroll position in pixels |
+| `scrollXProgress` | Horizontal progress from 0 to 1 |
+| `scrollYProgress` | Vertical progress from 0 to 1 |
+
+```svelte
+<script lang="ts">
+  import { useScroll } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+</script>
+
+<div style="transform: scaleX({$scrollYProgress}); transform-origin: left;" />
+```
+
+The stores are SSR-safe: on the server they return static `readable(0)` stores.
+
+### Scroll progress indicator
+
+A common pattern is a thin bar at the top of the page that fills as the user scrolls:
+
+```svelte
+<script lang="ts">
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  // Smooth out rapid scroll changes with a spring
+  const scaleX = useSpring(scrollYProgress)
+</script>
+
+<div
+  style="
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: royalblue;
+    transform-origin: left;
+    transform: scaleX({$scaleX});
+  "
+/>
+```
+
+### Tracking a scrollable container
+
+Pass a `container` option to track a specific element instead of the page. Use a getter function (recommended with `bind:this`) so the element is resolved after mount:
+
+```svelte
+<script lang="ts">
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  let containerEl: HTMLElement | undefined = $state(undefined)
+
+  // Pass a getter — resolves after mount when bind:this sets the ref
+  const { scrollYProgress } = useScroll({ container: () => containerEl })
+  const scaleX = useSpring(scrollYProgress)
+</script>
+
+<div style="transform: scaleX({$scaleX}); transform-origin: left; height: 4px; background: royalblue;" />
+
+<div bind:this={containerEl} style="height: 400px; overflow-y: auto;">
+  <!-- scrollable content -->
+</div>
+```
+
+### Tracking an element's position within its container
+
+Use `target` to track when a specific element scrolls through its container:
+
+```svelte
+<script lang="ts">
+  import { useScroll } from '@humanspeak/svelte-motion'
+
+  let sectionEl: HTMLElement | undefined = $state(undefined)
+
+  const { scrollYProgress } = useScroll({
+    target: () => sectionEl,
+    offset: [['start end'], ['end start']]
+  })
+</script>
+
+<section bind:this={sectionEl}>
+  <!-- progress goes 0→1 as section enters and exits -->
+</section>
+```
+
+### `useScroll` options
+
+<ParamField body="container" type="HTMLElement | (() => HTMLElement | undefined)">
+  The scrollable container to track. Defaults to the page (`window`). Accepts an element directly or a getter function for use with `bind:this`.
+</ParamField>
+
+<ParamField body="target" type="HTMLElement | (() => HTMLElement | undefined)">
+  A child element whose position within the container is tracked. When provided, progress goes from 0 to 1 as the element scrolls through the container.
+</ParamField>
+
+<ParamField body="offset" type="Array<[number | string, number | string]> | string[]">
+  Defines the scroll offset points at which progress is 0 and 1. Accepts string shortcuts like `'start'`, `'end'`, `'center'`, or numeric 0–1 progress values.
+</ParamField>
+
+<ParamField body="axis" type="'x' | 'y'" default="'y'">
+  Which axis the `scroll()` callback's primary progress value tracks.
+</ParamField>
+
+## Combining `useScroll` with `useTransform`
+
+`useTransform` maps a source MotionValue (or Svelte store) from one range to another, letting you link scroll progress to arbitrary CSS values:
+
+```svelte
+<script lang="ts">
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Map scroll progress 0→1 to opacity 0.2→1
+  const opacity = useTransform(scrollYProgress, [0, 1], [0.2, 1])
+
+  // Map scroll progress 0→1 to y offset 100px→0px
+  const y = useTransform(scrollYProgress, [0, 1], [100, 0])
+</script>
+
+<div style="opacity: {$opacity}; transform: translateY({$y}px);">
+  This element fades in and slides up as you scroll
+</div>
+```
+
+### Parallax effect
+
+```svelte
+<script lang="ts">
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollY } = useScroll()
+
+  // Image moves at half the scroll speed
+  const bgY = useTransform(scrollY, (v) => v * 0.5)
+</script>
+
+<div
+  style="
+    background-image: url('/images/hero.jpg');
+    background-position: 0 {$bgY}px;
+    height: 60vh;
+  "
+/>
+```
+
+## Complete scroll progress example
+
+This example from the library combines `useScroll`, `useSpring`, and `whileInView` in a single component:
+
+```svelte
+<script lang="ts">
+  import { motion, useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  let containerEl: HTMLElement | undefined = $state(undefined)
+
+  const { scrollYProgress } = useScroll({ container: () => containerEl })
+  const scaleX = useSpring(scrollYProgress)
+
+  const cards = ['#ff0088', '#dd00ff', '#0088ff', '#00cc88', '#ffaa00']
+</script>
+
+<!-- Progress bar -->
+<div style="transform: scaleX({$scaleX}); transform-origin: left; height: 6px; background: #ff0088;" />
+
+<!-- Scrollable area with viewport-triggered cards -->
+<div bind:this={containerEl} style="height: 400px; overflow-y: auto;">
+  {#each cards as color, i (color)}
+    <motion.div
+      style="background: {color}; height: 150px; border-radius: 10px; margin-bottom: 16px;"
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.1 }}
+    />
+  {/each}
+</div>
+```

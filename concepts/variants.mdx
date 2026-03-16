@@ -1,0 +1,277 @@
+---
+title: "Variants"
+description: "Define named animation states and orchestrate animations across a component tree."
+---
+
+## What are variants?
+
+Variants let you define a set of named animation states and reference them by string key instead of
+inlining animation objects. They also enable automatic propagation — when a parent component
+changes its animation state, all children with matching variant names animate in sync without
+explicitly passing props.
+
+```svelte
+<script lang="ts">
+    import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+    let isOpen = $state(false)
+
+    const variants: Variants = {
+        open:   { opacity: 1, scale: 1 },
+        closed: { opacity: 0, scale: 0.8 }
+    }
+</script>
+
+<motion.div
+    variants={variants}
+    initial="closed"
+    animate={isOpen ? 'open' : 'closed'}
+    onclick={() => (isOpen = !isOpen)}
+>
+    Click me
+</motion.div>
+```
+
+## The `Variants` type
+
+```typescript
+type Variants = Record<string, DOMKeyframesDefinition | undefined>
+```
+
+A `Variants` object maps string keys to animation definitions. Keys can be any string; common
+choices include `"visible"` / `"hidden"`, `"open"` / `"closed"`, or state-machine names like
+`"idle"` / `"loading"` / `"success"`.
+
+```typescript
+import type { Variants } from '@humanspeak/svelte-motion'
+
+const buttonVariants: Variants = {
+    idle:    { scale: 1,    backgroundColor: '#6b7280' },
+    loading: { scale: 1.05, backgroundColor: '#3b82f6' },
+    success: { scale: 1,    backgroundColor: '#22c55e' },
+    error:   { scale: 0.97, backgroundColor: '#ef4444' }
+}
+```
+
+## Using variants with motion components
+
+Pass the `variants` object to a component and reference state names via `initial`, `animate`, and
+`exit`:
+
+```svelte
+<motion.button
+    variants={buttonVariants}
+    initial="idle"
+    animate={status}
+>
+    {status}
+</motion.button>
+```
+
+Variants work with `AnimatePresence` and the `exit` prop too:
+
+```svelte
+<script lang="ts">
+    const cardVariants: Variants = {
+        visible: { opacity: 1, y: 0 },
+        hidden:  { opacity: 0, y: 20 }
+    }
+</script>
+
+<AnimatePresence>
+    {#if show}
+        <motion.div
+            key="card"
+            variants={cardVariants}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+        />
+    {/if}
+</AnimatePresence>
+```
+
+## Variant inheritance
+
+One of the most powerful features of variants is **automatic propagation through the component
+tree**. When a parent motion component has a `variants` prop and its `animate` prop is a string
+key, all descendant motion components that also have a `variants` prop will automatically inherit
+and resolve the same key from their own local `variants`.
+
+Children do not need an `animate` prop — they inherit it from the parent via Svelte context.
+
+```svelte
+<script lang="ts">
+    import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+    let isVisible = $state(false)
+
+    const containerVariants: Variants = {
+        visible: { opacity: 1 },
+        hidden:  { opacity: 0 }
+    }
+
+    const itemVariants: Variants = {
+        visible: { opacity: 1, x: 0 },
+        hidden:  { opacity: 0, x: -20 }
+    }
+</script>
+
+<!--
+    The parent drives the state.
+    Children inherit 'visible' or 'hidden' automatically.
+-->
+<motion.ul
+    variants={containerVariants}
+    initial="hidden"
+    animate={isVisible ? 'visible' : 'hidden'}
+>
+    <motion.li variants={itemVariants}>Item 1</motion.li>
+    <motion.li variants={itemVariants}>Item 2</motion.li>
+    <motion.li variants={itemVariants}>Item 3</motion.li>
+</motion.ul>
+```
+
+### How propagation works
+
+1. The parent sets `animate="visible"` (a string key).
+2. Svelte Motion stores the current variant key in Svelte context.
+3. Each child with a `variants` prop reads the inherited key from context.
+4. The child resolves its own `visible` variant from its local `variants` object.
+5. No prop drilling needed.
+
+<Note>
+  Propagation only applies when `animate` is a **string** key. Object-based `animate` values
+  (`animate={{ opacity: 1 }}`) are not propagated to children.
+</Note>
+
+## Stagger animations
+
+Svelte Motion does not expose a `staggerChildren` transition option on the parent (this is a
+Framer Motion-specific feature). The recommended pattern is to apply a `delay` per item using the
+loop index:
+
+```svelte
+<script lang="ts">
+    const itemVariants: Variants = {
+        visible: { opacity: 1, y: 0 },
+        hidden:  { opacity: 0, y: 16 }
+    }
+
+    const items = ['First', 'Second', 'Third', 'Fourth']
+</script>
+
+{#each items as item, i}
+    <motion.div
+        variants={itemVariants}
+        initial="hidden"
+        animate="visible"
+        transition={{ delay: i * 0.08, duration: 0.4 }}
+    >
+        {item}
+    </motion.div>
+{/each}
+```
+
+You can also use the `stagger` utility exported from the package for programmatic use:
+
+```typescript
+import { stagger } from '@humanspeak/svelte-motion'
+```
+
+## Orchestration example
+
+The following shows how a parent variant controls a tree of children, each with their own
+animation definition for the shared state key:
+
+```svelte
+<script lang="ts">
+    let isOpen = $state(false)
+
+    const panelVariants: Variants = {
+        open:   { y: 0,  scale: 1,    opacity: 1 },
+        closed: { y: 20, scale: 0.95, opacity: 0 }
+    }
+
+    const headerVariants: Variants = {
+        open:   { opacity: 1, y: 0,  pointerEvents: 'auto' },
+        closed: { opacity: 0, y: 10, pointerEvents: 'none' }
+    }
+
+    function getItemVariants(index: number): Variants {
+        return {
+            open:   { y: 0,           opacity: 1 },
+            closed: { y: -index * 40, opacity: 1 - index * 0.3 }
+        }
+    }
+
+    const notifications = ['Message from Alice', 'Reminder at 3pm', 'PR review requested']
+</script>
+
+<motion.div
+    variants={panelVariants}
+    animate={isOpen ? 'open' : 'closed'}
+    transition={{ duration: 0.3 }}
+>
+    <motion.div variants={headerVariants}>
+        <h2>Notifications</h2>
+    </motion.div>
+
+    {#each notifications as note, i}
+        <motion.div
+            variants={getItemVariants(i)}
+            transition={{ delay: i * 0.05 }}
+            onclick={() => (isOpen = !isOpen)}
+        >
+            {note}
+        </motion.div>
+    {/each}
+</motion.div>
+
+<button onclick={() => (isOpen = !isOpen)}>Toggle</button>
+```
+
+## Combining variants with `AnimatePresence`
+
+Variants work seamlessly with exit animations:
+
+```svelte
+<script lang="ts">
+    const fadeVariants: Variants = {
+        visible: { opacity: 1, scale: 1 },
+        hidden:  { opacity: 0, scale: 0.9 }
+    }
+</script>
+
+<AnimatePresence>
+    {#if show}
+        <motion.div
+            key="panel"
+            variants={fadeVariants}
+            initial="hidden"
+            animate="visible"
+            exit="hidden"
+            transition={{ duration: 0.25 }}
+        />
+    {/if}
+</AnimatePresence>
+```
+
+## Best practices
+
+- **Use semantic names** that describe the UI state (`"open"` / `"closed"`) not the animation
+  direction (`"fadeIn"` / `"fadeOut"`).
+- **Keep each variant complete** — define all animated properties in every named state to avoid
+  properties being left in unexpected positions when transitioning.
+- **Combine with Svelte state** — pass a reactive variable as the `animate` prop and let Svelte
+  drive transitions naturally.
+
+```svelte
+<script lang="ts">
+    let uiState = $state<'idle' | 'active' | 'complete'>('idle')
+</script>
+
+<motion.div variants={myVariants} animate={uiState}>
+    <!-- Updates automatically when uiState changes -->
+</motion.div>
+```

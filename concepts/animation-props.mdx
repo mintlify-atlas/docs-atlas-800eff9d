@@ -1,0 +1,273 @@
+---
+title: "Animation props"
+description: "Reference for initial, animate, exit, gesture props, and animation lifecycle callbacks."
+---
+
+## Overview
+
+Every motion component accepts a common set of animation props. These are separate from standard
+HTML attributes and are consumed by the animation engine.
+
+```svelte
+<motion.div
+    initial={{ opacity: 0, scale: 0.9 }}
+    animate={{ opacity: 1, scale: 1 }}
+    exit={{ opacity: 0, scale: 0.9 }}
+    transition={{ duration: 0.3 }}
+/>
+```
+
+## `initial`
+
+The starting state of the element when it first mounts.
+
+```typescript
+type MotionInitial = DOMKeyframesDefinition | string | false | undefined
+```
+
+### Object-based initial state
+
+```svelte
+<motion.div initial={{ opacity: 0, y: 24, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} />
+```
+
+### Variant key
+
+```svelte
+<motion.div variants={myVariants} initial="hidden" animate="visible" />
+```
+
+### `initial={false}` — skip enter animation
+
+Passing `false` disables the enter animation entirely. The element renders directly at its
+`animate` state with no transition.
+
+```svelte
+<!-- Renders immediately at opacity: 1, no fade-in -->
+<motion.div initial={false} animate={{ opacity: 1 }} />
+```
+
+This is useful for elements that should already be visible when a page first loads (for example
+after a route change where the user has already seen the content).
+
+<Tip>
+  `initial={false}` also propagates to child motion components that use variants. Children with a
+  matching variants object will also skip their enter animations.
+</Tip>
+
+## `animate`
+
+The target state the element animates to.
+
+```typescript
+type MotionAnimate = DOMKeyframesDefinition | string | undefined
+```
+
+When `animate` values change reactively, the element re-animates to the new target:
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let isOpen = $state(false)
+</script>
+
+<motion.div animate={{ width: isOpen ? 300 : 100, opacity: 1 }} />
+```
+
+### Animatable properties
+
+Common properties you can animate:
+
+| Property | Example value |
+|---|---|
+| `opacity` | `0` – `1` |
+| `scale`, `scaleX`, `scaleY` | `0.8`, `1.2` |
+| `x`, `y`, `z` | `0`, `-24`, `100` (px) |
+| `rotate`, `rotateX`, `rotateY`, `rotateZ` | `0`, `90`, `-180` (deg) |
+| `skew`, `skewX`, `skewY` | `0`, `15` (deg) |
+| `width`, `height` | `0`, `"100%"`, `"auto"` |
+| `backgroundColor` | `"#ff0000"`, `"rgba(0,0,0,0.5)"` |
+| `borderRadius` | `8`, `"50%"` |
+| `pathLength`, `pathOffset`, `pathSpacing` | `0` – `1` (SVG paths) |
+
+## `exit`
+
+The animation to run when the component is removed from the DOM. Requires the component to be
+wrapped in `AnimatePresence`.
+
+```typescript
+type MotionExit = DOMKeyframesDefinition | string | undefined
+```
+
+```svelte
+<script lang="ts">
+    import { motion, AnimatePresence } from '@humanspeak/svelte-motion'
+
+    let visible = $state(true)
+</script>
+
+<AnimatePresence>
+    {#if visible}
+        <motion.div
+            key="modal"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.25 }}
+        />
+    {/if}
+</AnimatePresence>
+```
+
+### Exit transition override
+
+You can supply a `transition` key inside the `exit` object to override timing only on exit:
+
+```svelte
+<motion.div
+    key="panel"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0, transition: { duration: 0.15 } }}
+    transition={{ duration: 0.35 }}
+/>
+```
+
+Transition precedence (highest wins):
+1. `exit.transition`
+2. component `transition` (merged with `MotionConfig` defaults)
+3. fallback `{ duration: 0.35 }`
+
+## `transition`
+
+Controls how the animation moves from one state to another. See [Transitions](/concepts/transitions)
+for the full reference.
+
+```svelte
+<motion.div
+    animate={{ scale: 1.1 }}
+    transition={{
+        duration: 0.4,
+        ease: 'easeOut'
+    }}
+/>
+```
+
+## Gesture props
+
+Gesture props animate the element to a temporary state while a gesture is active, returning to
+baseline when the gesture ends.
+
+### `whileHover`
+
+Animates while the pointer hovers the element. Only activates on true-hover devices.
+
+```svelte
+<motion.div whileHover={{ scale: 1.05, backgroundColor: '#f0f0f0' }} />
+```
+
+### `whileTap`
+
+Animates while the element is pressed. Keyboard-accessible (Enter/Space).
+
+```svelte
+<motion.button whileTap={{ scale: 0.95 }} />
+```
+
+### `whileFocus`
+
+Animates while the element has keyboard focus.
+
+```svelte
+<motion.button whileFocus={{ scale: 1.05, outline: '2px solid blue' }} />
+```
+
+### `whileInView`
+
+Animates when the element enters the viewport. Reverts when it leaves.
+
+```svelte
+<motion.div
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+/>
+```
+
+### `whileDrag`
+
+Animates while the element is being dragged (requires `drag` prop).
+
+```svelte
+<motion.div drag whileDrag={{ scale: 1.05, cursor: 'grabbing' }} />
+```
+
+## Lifecycle callbacks
+
+### `onAnimationStart`
+
+Called immediately before the main `animate` transition starts.
+
+```svelte
+<motion.div
+    animate={{ opacity: 1 }}
+    onAnimationStart={(definition) => {
+        console.log('Animation started:', definition)
+    }}
+/>
+```
+
+### `onAnimationComplete`
+
+Called after the main `animate` transition finishes.
+
+```svelte
+<motion.div
+    animate={{ opacity: 1 }}
+    onAnimationComplete={(definition) => {
+        console.log('Animation complete:', definition)
+    }}
+/>
+```
+
+### Gesture callbacks
+
+```typescript
+onHoverStart?: () => void
+onHoverEnd?: () => void
+onFocusStart?: () => void
+onFocusEnd?: () => void
+onInViewStart?: () => void
+onInViewEnd?: () => void
+onTapStart?: () => void
+onTap?: () => void
+onTapCancel?: () => void
+```
+
+```svelte
+<motion.button
+    whileHover={{ scale: 1.05 }}
+    onHoverStart={() => console.log('hover started')}
+    onHoverEnd={() => console.log('hover ended')}
+    whileTap={{ scale: 0.95 }}
+    onTap={() => console.log('tapped')}
+/>
+```
+
+## TypeScript types
+
+All animation prop types are exported:
+
+```typescript
+import type {
+    MotionInitial,
+    MotionAnimate,
+    MotionExit,
+    MotionTransition,
+    MotionWhileHover,
+    MotionWhileTap,
+    MotionWhileFocus,
+    MotionWhileInView,
+    MotionWhileDrag
+} from '@humanspeak/svelte-motion'
+```

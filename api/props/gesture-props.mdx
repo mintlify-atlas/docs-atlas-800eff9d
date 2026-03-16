@@ -1,0 +1,160 @@
+---
+title: "Gesture props"
+description: "Props for animating in response to hover, tap, focus, and viewport visibility gestures."
+---
+
+Gesture props allow motion components to react visually to user interactions. Each gesture has a corresponding `while*` prop for the animation state and callback props for lifecycle events.
+
+## Hover
+
+<ParamField body="whileHover" type="MotionWhileHover">
+  Animation properties applied while the pointer is hovering over the element. The element animates back to its baseline (`animate` / `initial`) when the hover ends.
+
+  ```typescript
+  type MotionWhileHover =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  Hover detection uses the CSS media query `(hover: hover) and (pointer: fine)`, ensuring the gesture only activates on devices with a true pointer device (mouse, trackpad). This prevents sticky hover states on touch screens.
+
+  You can embed a `transition` key inside the `whileHover` object to customize the hover animation timing:
+
+  ```svelte
+  <motion.button
+    whileHover={{ scale: 1.05, transition: { duration: 0.12 } }}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onHoverStart" type="() => void">
+  Called when a true pointer hover begins on the element.
+
+  ```svelte
+  <motion.div
+    whileHover={{ opacity: 0.8 }}
+    onHoverStart={() => console.log('hover started')}
+    onHoverEnd={() => console.log('hover ended')}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onHoverEnd" type="() => void">
+  Called when a true pointer hover ends on the element.
+</ParamField>
+
+## Tap
+
+<ParamField body="whileTap" type="MotionWhileTap">
+  Animation properties applied during an active tap or click gesture. The element animates to this state on `pointerdown` and returns to baseline on `pointerup` or `pointercancel`.
+
+  ```typescript
+  type MotionWhileTap = DOMKeyframesDefinition | undefined
+  ```
+
+  Elements with `whileTap` that are not natively focusable receive `tabindex="0"` automatically, making them keyboard accessible. Tap animations also activate on Enter and Space key press.
+
+  ```svelte
+  <motion.button whileTap={{ scale: 0.95 }} />
+  ```
+</ParamField>
+
+<ParamField body="onTapStart" type="() => void">
+  Called when a tap gesture is recognized (`pointerdown` event).
+
+  ```svelte
+  <motion.button
+    whileTap={{ scale: 0.95 }}
+    onTapStart={() => console.log('tap started')}
+    onTap={() => console.log('tap completed')}
+    onTapCancel={() => console.log('tap cancelled')}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onTap" type="() => void">
+  Called when a tap gesture completes successfully (`pointerup` event).
+</ParamField>
+
+<ParamField body="onTapCancel" type="() => void">
+  Called when a tap gesture is cancelled before completion (`pointercancel` event).
+</ParamField>
+
+## Focus
+
+<ParamField body="whileFocus" type="MotionWhileFocus">
+  Animation properties applied while the element has keyboard focus. The element returns to its baseline state when it loses focus.
+
+  ```typescript
+  type MotionWhileFocus =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.button
+    whileFocus={{ scale: 1.05, outline: '2px solid blue' }}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onFocusStart" type="() => void">
+  Called when the element receives keyboard focus.
+
+  ```svelte
+  <motion.input
+    whileFocus={{ borderColor: 'blue' }}
+    onFocusStart={() => console.log('focused')}
+    onFocusEnd={() => console.log('blurred')}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onFocusEnd" type="() => void">
+  Called when the element loses keyboard focus.
+</ParamField>
+
+## Viewport (in-view)
+
+<ParamField body="whileInView" type="MotionWhileInView">
+  Animation properties applied while the element is visible in the viewport. Uses `IntersectionObserver` to detect visibility. When the element exits the viewport, it animates back to its baseline state.
+
+  ```typescript
+  type MotionWhileInView =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  Typically combined with `initial` to create scroll-triggered reveal animations:
+
+  ```svelte
+  <motion.div
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.5 }}
+  />
+  ```
+
+  <Note>
+  The current implementation uses a fixed `IntersectionObserver` threshold. Framer Motion-style `viewport` options (such as `once`, `margin`, and `amount`) are not yet supported.
+  </Note>
+</ParamField>
+
+<ParamField body="onInViewStart" type="() => void">
+  Called when the element enters the viewport.
+
+  ```svelte
+  <motion.section
+    whileInView={{ opacity: 1 }}
+    onInViewStart={() => console.log('element visible')}
+    onInViewEnd={() => console.log('element hidden')}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onInViewEnd" type="() => void">
+  Called when the element leaves the viewport.
+</ParamField>

@@ -1,0 +1,151 @@
+---
+title: "AnimatePresence"
+description: "Enables exit animations on components when they are removed from the DOM."
+---
+
+`AnimatePresence` lets motion components animate out before they are unmounted. Wrap any content that is conditionally rendered so that children can play their `exit` animation before being removed from the DOM.
+
+## Import
+
+```typescript
+import { AnimatePresence } from '@humanspeak/svelte-motion'
+```
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+
+  let show = $state(true)
+</script>
+
+<AnimatePresence>
+  {#if show}
+    <motion.div
+      key="card"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+<Note>
+Direct children of `AnimatePresence` must have a `key` prop. Svelte will throw an error if a direct child motion element is missing `key`. Nested motion elements further down the tree do not need keys.
+</Note>
+
+## Props
+
+<ParamField body="initial" type="boolean" default="true">
+  When `false`, children skip their enter animation on the very first mount. Subsequent mounts (after a child is conditionally removed and re-added) will still animate in.
+
+  This is useful when content should appear instantly on page load but still animate on future state changes.
+
+  ```svelte
+  <!-- Children appear immediately on first render -->
+  <AnimatePresence initial={false}>
+    {#if show}
+      <motion.div key="item" exit={{ opacity: 0 }} />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField body="mode" type="'sync' | 'wait' | 'popLayout'" default="'sync'">
+  Controls how enter and exit animations are coordinated when children change.
+
+  | Value | Behavior |
+  | --- | --- |
+  | `"sync"` | Enter and exit animations run at the same time (default). |
+  | `"wait"` | The current child fully exits before the new child enters. |
+  | `"popLayout"` | Like `"sync"`, but exiting elements are immediately removed from the layout flow (position: absolute clone), preventing them from pushing other elements. |
+
+  ```svelte
+  <!-- New content waits for old content to fully exit -->
+  <AnimatePresence mode="wait">
+    {#if page === 'home'}
+      <motion.div key="home" exit={{ opacity: 0, x: -20 }} />
+    {:else}
+      <motion.div key="about" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} />
+    {/if}
+  </AnimatePresence>
+  ```
+
+  #### `sync` mode
+
+  The default mode. Entering and exiting children animate simultaneously. Use this when the enter and exit animations are visually independent (for example, different elements in a list).
+
+  #### `wait` mode
+
+  The incoming child is blocked from entering until all outgoing children have finished their exit animations. Useful for page transitions where showing two pages at once looks incorrect.
+
+  #### `popLayout` mode
+
+  Exiting elements are given `position: absolute` via a styled clone immediately on unmount, so they do not affect the layout of surrounding elements while animating out. Entering elements animate in at the same time.
+</ParamField>
+
+<ParamField body="onExitComplete" type="() => void">
+  Callback invoked once all exit animations have finished. Useful for cleanup, navigation, or triggering follow-up state changes after a transition completes.
+
+  ```svelte
+  <AnimatePresence
+    mode="wait"
+    onExitComplete={() => console.log('All exits done')}
+  >
+    {#if show}
+      <motion.div key="item" exit={{ opacity: 0 }} />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField body="children" type="Snippet">
+  The slotted content. Child motion elements that are conditionally rendered will participate in the presence lifecycle. Only direct children require the `key` prop.
+</ParamField>
+
+## Exit transition precedence
+
+When an exit animation runs, the transition configuration is resolved in this order (lowest to highest priority):
+
+1. Default base: `{ duration: 0.35 }`
+2. The `transition` prop on the motion element
+3. `exit.transition` — a `transition` property nested inside the `exit` object
+
+```svelte
+<motion.div
+  key="card"
+  transition={{ duration: 0.5, ease: 'easeOut' }}
+  exit={{
+    opacity: 0,
+    transition: { duration: 0.2 }  <!-- highest priority -->
+  }}
+/>
+```
+
+## Full example
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from '@humanspeak/svelte-motion'
+
+  let show = $state(true)
+</script>
+
+<AnimatePresence mode="wait" onExitComplete={() => console.log('done')}>
+  {#if show}
+    <motion.div
+      key="card"
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+      transition={{ duration: 0.35 }}
+    />
+  {/if}
+</AnimatePresence>
+
+<motion.button whileTap={{ scale: 0.97 }} onclick={() => (show = !show)}>
+  Toggle
+</motion.button>
+```

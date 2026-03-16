@@ -1,0 +1,479 @@
+---
+title: "motion"
+description: "The motion object provides animated versions of every HTML and SVG element."
+---
+
+The `motion` object is the primary entry point for `@humanspeak/svelte-motion`. It exposes an animated component for every standard HTML and SVG element. Use `motion.<tag>` exactly as you would a regular element, adding animation props to drive transitions.
+
+## Import
+
+```typescript
+import { motion } from '@humanspeak/svelte-motion'
+```
+
+## Basic usage
+
+```svelte
+<script lang="ts">
+  import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div
+  initial={{ opacity: 0, y: 8 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.25 }}
+>
+  Hello motion
+</motion.div>
+```
+
+## Available tags
+
+Every component in the `motion` object accepts all standard HTML or SVG attributes in addition to the [motion props](#motionprops) described below.
+
+### Block elements
+
+`motion.div`, `motion.section`, `motion.article`, `motion.aside`, `motion.main`, `motion.header`,
+`motion.footer`, `motion.nav`, `motion.figure`, `motion.figcaption`, `motion.blockquote`,
+`motion.details`, `motion.summary`, `motion.dialog`, `motion.address`, `motion.pre`,
+`motion.ol`, `motion.ul`, `motion.li`, `motion.dl`, `motion.dt`, `motion.dd`,
+`motion.table`, `motion.thead`, `motion.tbody`, `motion.tfoot`, `motion.tr`, `motion.th`, `motion.td`,
+`motion.caption`, `motion.colgroup`, `motion.col`, `motion.h1` – `motion.h6`,
+`motion.p`, `motion.hgroup`
+
+### Inline / text elements
+
+`motion.span`, `motion.a`, `motion.abbr`, `motion.b`, `motion.bdi`, `motion.bdo`, `motion.cite`,
+`motion.code`, `motion.data`, `motion.dfn`, `motion.em`, `motion.i`, `motion.ins`, `motion.del`,
+`motion.kbd`, `motion.mark`, `motion.q`, `motion.rp`, `motion.rt`, `motion.ruby`, `motion.s`,
+`motion.samp`, `motion.small`, `motion.strong`, `motion.sub`, `motion.sup`, `motion.time`,
+`motion.u`, `motion.var`, `motion.wbr`
+
+### Form elements
+
+`motion.button`, `motion.input`, `motion.textarea`, `motion.select`, `motion.option`,
+`motion.optgroup`, `motion.label`, `motion.fieldset`, `motion.legend`, `motion.datalist`,
+`motion.output`, `motion.progress`, `motion.meter`, `motion.form`, `motion.search`
+
+### Media elements
+
+`motion.img`, `motion.picture`, `motion.video`, `motion.audio`, `motion.source`, `motion.track`,
+`motion.canvas`, `motion.iframe`, `motion.embed`, `motion.object`, `motion.map`, `motion.area`
+
+### SVG elements
+
+`motion.svg`, `motion.path`, `motion.g`, `motion.circle`, `motion.ellipse`, `motion.rect`,
+`motion.line`, `motion.polyline`, `motion.polygon`, `motion.text`, `motion.tspan`, `motion.textPath`,
+`motion.image`, `motion.use`, `motion.defs`, `motion.symbol`, `motion.marker`, `motion.clipPath`,
+`motion.mask`, `motion.pattern`, `motion.filter`, `motion.linearGradient`, `motion.radialGradient`,
+`motion.stop`, `motion.animate`, `motion.animateMotion`, `motion.animateTransform`, `motion.set`,
+`motion.mpath`, `motion.view`, `motion.switch`, `motion.foreignObject`, `motion.desc`,
+`motion.metadata`, `motion.cursor`
+
+<Note>
+The following tags are excluded by generation: `script`, `style`, `link`, `meta`, `title`, `head`, `html`, `body`.
+</Note>
+
+## TypeScript type
+
+```typescript
+import type { MotionComponents } from '@humanspeak/svelte-motion'
+
+// motion is typed as MotionComponents, which maps every HTML/SVG tag
+// to its corresponding animated component.
+export const motion: MotionComponents
+```
+
+## MotionProps
+
+All motion components accept the following props in addition to their native element attributes.
+
+### Core animation props
+
+<ParamField body="key" type="string">
+  Unique identifier required on direct children of `AnimatePresence`. Used to track enter and exit state. When the key changes inside `AnimatePresence`, the component runs an exit → initial → animate transition sequence.
+
+  ```svelte
+  <AnimatePresence>
+    {#if isVisible}
+      <motion.div key="card" exit={{ opacity: 0 }} />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField body="variants" type="Variants">
+  Named animation states that can be referenced by string keys in `initial`, `animate`, and `exit`. Variant state inherits through context — parent string variants propagate to child elements that also declare `variants`.
+
+  ```typescript
+  type Variants = Record<string, DOMKeyframesDefinition | undefined>
+  ```
+
+  ```svelte
+  <script lang="ts">
+    import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+    const variants: Variants = {
+      open: { opacity: 1, scale: 1 },
+      closed: { opacity: 0, scale: 0.8 }
+    }
+  </script>
+
+  <motion.div {variants} animate="open" />
+  ```
+</ParamField>
+
+<ParamField body="initial" type="MotionInitial">
+  The initial visual state of the component before it animates.
+
+  ```typescript
+  type MotionInitial = DOMKeyframesDefinition | string | false | undefined
+  ```
+
+  - An object of CSS properties to start from.
+  - A string key referencing a variant from `variants`.
+  - `false` to skip the enter animation and render at the `animate` state immediately.
+  - `undefined` to inherit from context or use no initial state.
+
+  ```svelte
+  <!-- Fade in from transparent -->
+  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} />
+
+  <!-- Skip enter animation, render at animate state -->
+  <motion.div initial={false} animate={{ opacity: 1 }} />
+
+  <!-- Use variant key -->
+  <motion.div {variants} initial="hidden" animate="visible" />
+  ```
+</ParamField>
+
+<ParamField body="animate" type="MotionAnimate">
+  The target animation state. The component will animate to this state on mount and whenever this prop changes.
+
+  ```typescript
+  type MotionAnimate = DOMKeyframesDefinition | string | undefined
+  ```
+
+  ```svelte
+  <motion.div animate={{ opacity: 1, scale: 1 }} />
+
+  <!-- With variants -->
+  <motion.div {variants} animate={open ? 'open' : 'closed'} />
+  ```
+</ParamField>
+
+<ParamField body="exit" type="MotionExit">
+  The animation state to reach when the component is removed from the DOM. Requires the component to be a descendant of `AnimatePresence`.
+
+  ```typescript
+  type MotionExit =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | string
+    | undefined
+  ```
+
+  Exit transition precedence (lowest to highest): `{ duration: 0.35 }` default → merged `transition` prop → `exit.transition`.
+
+  ```svelte
+  <motion.div exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }} />
+  ```
+</ParamField>
+
+<ParamField body="transition" type="MotionTransition">
+  Configuration for how the animation moves between states.
+
+  ```typescript
+  type MotionTransition = AnimationOptions | undefined
+  ```
+
+  See [Transition props](/api/props/transition-props) for all available options.
+
+  ```svelte
+  <motion.div
+    transition={{ duration: 0.4, ease: 'easeInOut' }}
+    animate={{ scale: 1.05 }}
+  />
+  ```
+</ParamField>
+
+### Gesture animation props
+
+<ParamField body="whileHover" type="MotionWhileHover">
+  Animation properties applied while a true pointer hover is active. Uses CSS media query `(hover: hover) and (pointer: fine)` to avoid sticky states on touch devices.
+
+  ```typescript
+  type MotionWhileHover =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.button whileHover={{ scale: 1.05, transition: { duration: 0.12 } }} />
+  ```
+</ParamField>
+
+<ParamField body="whileTap" type="MotionWhileTap">
+  Animation properties applied during an active tap/click gesture. Also activated by Enter and Space keyboard events on focusable elements.
+
+  ```typescript
+  type MotionWhileTap = DOMKeyframesDefinition | undefined
+  ```
+
+  ```svelte
+  <motion.button whileTap={{ scale: 0.95 }} />
+  ```
+</ParamField>
+
+<ParamField body="whileFocus" type="MotionWhileFocus">
+  Animation properties applied while the element has keyboard focus.
+
+  ```typescript
+  type MotionWhileFocus =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.button whileFocus={{ scale: 1.05, outline: '2px solid blue' }} />
+  ```
+</ParamField>
+
+<ParamField body="whileDrag" type="MotionWhileDrag">
+  Animation properties applied while the element is being dragged. Animates back to the baseline (`animate` / `initial`) when dragging ends.
+
+  ```typescript
+  type MotionWhileDrag =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.div drag whileDrag={{ scale: 1.03 }} />
+  ```
+</ParamField>
+
+<ParamField body="whileInView" type="MotionWhileInView">
+  Animation properties applied while the element is visible in the viewport. Uses `IntersectionObserver`. When the element leaves, it animates back to the baseline.
+
+  ```typescript
+  type MotionWhileInView =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | undefined
+  ```
+
+  ```svelte
+  <motion.div
+    initial={{ opacity: 0, y: 40 }}
+    whileInView={{ opacity: 1, y: 0 }}
+  />
+  ```
+</ParamField>
+
+### Layout props
+
+<ParamField body="layout" type="boolean | 'position'">
+  Enables FLIP layout animations when the element's position or size changes.
+
+  - `true` — animates translate and scale.
+  - `"position"` — animates translate only (no scale).
+
+  ```svelte
+  <motion.div layout />
+  <motion.div layout="position" />
+  ```
+</ParamField>
+
+<ParamField body="layoutId" type="string">
+  Shared layout animation identifier. When a new element with the same `layoutId` mounts, it animates from the position of the previous element with that identifier.
+
+  ```svelte
+  <motion.div layoutId="modal" />
+  ```
+</ParamField>
+
+### Drag props
+
+<ParamField body="drag" type="boolean | 'x' | 'y'">
+  Enables drag gestures. `true` allows dragging on both axes; `'x'` or `'y'` constrains to a single axis.
+</ParamField>
+
+<ParamField body="dragConstraints" type="DragConstraints">
+  Constrains the draggable area to a bounding box in pixels or to an element's bounding box.
+
+  ```typescript
+  type DragConstraints =
+    | { top?: number; left?: number; right?: number; bottom?: number }
+    | HTMLElement
+  ```
+</ParamField>
+
+<ParamField body="dragElastic" type="number">
+  The amount of elasticity when dragging beyond constraints. `0` means no elasticity (hard stop), `1` means full elasticity.
+</ParamField>
+
+<ParamField body="dragMomentum" type="boolean" default="true">
+  Whether to continue with momentum/inertia after the pointer is released.
+</ParamField>
+
+<ParamField body="dragTransition" type="DragTransition">
+  Physics configuration for the post-drag inertia animation.
+
+  <Expandable title="DragTransition properties">
+    <ResponseField name="bounceStiffness" type="number">
+      Spring stiffness when hitting a constraint boundary.
+    </ResponseField>
+    <ResponseField name="bounceDamping" type="number">
+      Spring damping when hitting a constraint boundary.
+    </ResponseField>
+    <ResponseField name="power" type="number">
+      Controls the inertia deceleration curve.
+    </ResponseField>
+    <ResponseField name="timeConstant" type="number">
+      Duration-like value for inertia animation.
+    </ResponseField>
+    <ResponseField name="restDelta" type="number">
+      Distance from final position at which inertia stops.
+    </ResponseField>
+    <ResponseField name="restSpeed" type="number">
+      Velocity at which inertia stops.
+    </ResponseField>
+    <ResponseField name="min" type="number">
+      Minimum boundary for inertia target.
+    </ResponseField>
+    <ResponseField name="max" type="number">
+      Maximum boundary for inertia target.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="dragDirectionLock" type="boolean">
+  Locks dragging to the first-detected axis of movement.
+</ParamField>
+
+<ParamField body="dragPropagation" type="boolean">
+  Whether drag events bubble to parent draggable elements. When `false`, uses a shared lock to prevent nested drags from both activating simultaneously.
+</ParamField>
+
+<ParamField body="dragSnapToOrigin" type="boolean">
+  When `true`, releases the element back to its origin position (`0, 0`) after dragging.
+</ParamField>
+
+<ParamField body="dragListener" type="boolean" default="true">
+  When `false`, disables the built-in pointer listener so dragging can only be started with `dragControls`.
+</ParamField>
+
+<ParamField body="dragControls" type="DragControls">
+  An imperative control object created with `createDragControls()` that allows initiating drags from another element.
+
+  ```typescript
+  type DragControls = {
+    start(event: PointerEvent, options?: { snapToCursor?: boolean; distanceThreshold?: number }): void
+    cancel(): void
+    stop(): void
+    subscribe(el: HTMLElement): void
+  }
+  ```
+
+  ```svelte
+  <script lang="ts">
+    import { createDragControls, motion } from '@humanspeak/svelte-motion'
+    const controls = createDragControls()
+  </script>
+
+  <button onpointerdown={(e) => controls.start(e)}>Start drag</button>
+  <motion.div drag dragControls={controls} dragListener={false} />
+  ```
+</ParamField>
+
+### Callback props
+
+<ParamField body="onAnimationStart" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called immediately before a main `animate` transition starts.
+</ParamField>
+
+<ParamField body="onAnimationComplete" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called after a main `animate` transition completes.
+</ParamField>
+
+<ParamField body="onHoverStart" type="() => void">
+  Called when a true pointer hover begins.
+</ParamField>
+
+<ParamField body="onHoverEnd" type="() => void">
+  Called when a true pointer hover ends.
+</ParamField>
+
+<ParamField body="onFocusStart" type="() => void">
+  Called when the element receives keyboard focus.
+</ParamField>
+
+<ParamField body="onFocusEnd" type="() => void">
+  Called when the element loses keyboard focus.
+</ParamField>
+
+<ParamField body="onTapStart" type="() => void">
+  Called when a tap gesture is recognized (pointerdown).
+</ParamField>
+
+<ParamField body="onTap" type="() => void">
+  Called when a tap gesture completes successfully (pointerup).
+</ParamField>
+
+<ParamField body="onTapCancel" type="() => void">
+  Called when a tap gesture is cancelled (pointercancel).
+</ParamField>
+
+<ParamField body="onDragStart" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when a drag gesture begins.
+</ParamField>
+
+<ParamField body="onDrag" type="(event: PointerEvent, info: DragInfo) => void">
+  Called on every pointer move during a drag gesture.
+</ParamField>
+
+<ParamField body="onDragEnd" type="(event: PointerEvent, info: DragInfo) => void">
+  Called when a drag gesture ends.
+</ParamField>
+
+<ParamField body="onDirectionLock" type="(axis: 'x' | 'y') => void">
+  Called once when the drag direction is locked to an axis (requires `dragDirectionLock`).
+</ParamField>
+
+<ParamField body="onDragTransitionEnd" type="() => void">
+  Called when the post-drag momentum/inertia animation finishes on all axes.
+</ParamField>
+
+<ParamField body="onInViewStart" type="() => void">
+  Called when the element enters the viewport.
+</ParamField>
+
+<ParamField body="onInViewEnd" type="() => void">
+  Called when the element leaves the viewport.
+</ParamField>
+
+### Style props
+
+<ParamField body="style" type="string">
+  Inline CSS string applied to the element. The motion component merges this with internally managed animation styles.
+</ParamField>
+
+<ParamField body="class" type="string">
+  CSS class string applied to the element.
+</ParamField>
+
+<ParamField body="ref" type="HTMLElement | null">
+  Bindable ref to the underlying DOM element.
+
+  ```svelte
+  <script lang="ts">
+    let el: HTMLElement | null = null
+  </script>
+
+  <motion.div bind:ref={el} animate={{ opacity: 1 }} />
+  ```
+</ParamField>

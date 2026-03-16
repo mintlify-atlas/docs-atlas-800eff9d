@@ -1,0 +1,232 @@
+---
+title: "useScroll"
+description: "Track scroll position and progress of the page or a scrollable container, returning four reactive stores."
+---
+
+`useScroll` creates scroll-linked motion value stores. Use them to build progress indicators, parallax sections, element reveal animations, and any other effect that responds to scrolling.
+
+```svelte
+<script>
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+</script>
+
+<!-- Scroll progress bar -->
+<div
+  style="
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: #7C3AED; transform-origin: left;
+    transform: scaleX({$scaleX});
+  "
+/>
+```
+
+## Signature
+
+```ts
+function useScroll(options?: UseScrollOptions): UseScrollReturn
+```
+
+### Parameters
+
+<ParamField path="options" type="UseScrollOptions">
+  All fields are optional. Without any options, `useScroll` tracks the page scroll position.
+
+  <Expandable title="UseScrollOptions fields">
+    <ParamField path="container" type="HTMLElement | (() => HTMLElement | undefined)">
+      A scrollable element to track instead of the page. Accepts the element directly or a getter function — useful with Svelte's `bind:this` where the element is not available until after mount.
+    </ParamField>
+    <ParamField path="target" type="HTMLElement | (() => HTMLElement | undefined)">
+      A target element to track the position of within the container. When provided, `scrollYProgress` represents how far the target has traveled through the container.
+    </ParamField>
+    <ParamField path="offset" type="Array<[number | string, number | string]> | string[]">
+      Defines when scroll tracking starts and ends. Each entry is a `[target, container]` intersection pair. Accepts named values (`"start"`, `"center"`, `"end"`), numbers (0–1), or pixel strings.
+    </ParamField>
+    <ParamField path="axis" type="'x' | 'y'">
+      The axis used for the single-axis `progress` value supplied to the underlying `scroll()` callback. Defaults to `'y'`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Returns
+
+<ResponseField name="UseScrollReturn" type="object">
+  An object containing four readable stores.
+
+  <Expandable title="Returned stores">
+    <ResponseField name="scrollX" type="Readable<number>">
+      Horizontal scroll position in pixels.
+    </ResponseField>
+    <ResponseField name="scrollY" type="Readable<number>">
+      Vertical scroll position in pixels.
+    </ResponseField>
+    <ResponseField name="scrollXProgress" type="Readable<number>">
+      Horizontal scroll progress from `0` (scroll start) to `1` (scroll end).
+    </ResponseField>
+    <ResponseField name="scrollYProgress" type="Readable<number>">
+      Vertical scroll progress from `0` (scroll start) to `1` (scroll end).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Usage
+
+### Page scroll progress bar
+
+The most common use case: a thin bar that fills as the user scrolls down the page.
+
+```svelte
+<script>
+  import { useScroll, useSpring } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // useSpring smooths out rapid scroll changes
+  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
+</script>
+
+<div
+  style="
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: #7C3AED; transform-origin: left;
+    transform: scaleX({$scaleX});
+  "
+/>
+```
+
+### Container-level scroll tracking
+
+Pass a scrollable element as `container` to track its internal scroll position:
+
+```svelte
+<script>
+  import { useScroll } from '@humanspeak/svelte-motion'
+
+  let containerEl: HTMLElement
+
+  // Getter function defers element resolution until after mount
+  const { scrollYProgress } = useScroll({ container: () => containerEl })
+</script>
+
+<div
+  bind:this={containerEl}
+  style="overflow-y: scroll; height: 300px;"
+>
+  <!-- Tall content -->
+</div>
+
+<div>Scroll progress: {Math.round($scrollYProgress * 100)}%</div>
+```
+
+<Note>
+  Use a getter function `() => containerEl` rather than passing `containerEl` directly when the element is bound with `bind:this`. The getter is resolved lazily when the first subscriber arrives, by which point the element is mounted.
+</Note>
+
+### Parallax with `useTransform`
+
+Map `scrollYProgress` to translate a section at a different speed from the page:
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollYProgress } = useScroll()
+
+  // Moves 150px upward as the page scrolls from top to bottom
+  const y = useTransform(scrollYProgress, [0, 1], [0, -150])
+</script>
+
+<section style="transform: translateY({$y}px)">
+  Parallax content
+</section>
+```
+
+### Element reveal on scroll
+
+Track when a specific element enters the viewport:
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  let targetEl: HTMLElement
+
+  // Track the target's position through the viewport
+  const { scrollYProgress } = useScroll({
+    target: () => targetEl,
+    offset: ['start end', 'end start']
+  })
+
+  // Fade in as the element enters from below
+  const opacity = useTransform(scrollYProgress, [0, 0.3], [0, 1])
+  const y = useTransform(scrollYProgress, [0, 0.3], [40, 0])
+</script>
+
+<article
+  bind:this={targetEl}
+  style="opacity: {$opacity}; transform: translateY({$y}px);"
+>
+  Reveals as you scroll to it
+</article>
+```
+
+### Scroll offset reference
+
+The `offset` option uses `[target, container]` intersection pairs:
+
+| Value | Meaning |
+|-------|---------|
+| `"start"` | Top/left edge of the element |
+| `"center"` | Center of the element |
+| `"end"` | Bottom/right edge of the element |
+| `0`–`1` | Fractional position |
+| `"100px"` | Pixel offset |
+
+Common presets:
+
+```ts
+// Full travel: start when element enters, end when it leaves
+offset: ['start end', 'end start']
+
+// Enter effect: start when element enters viewport, end when fully visible
+offset: ['start end', 'end end']
+
+// Exit effect: start when element is fully visible, end when it leaves
+offset: ['start start', 'end start']
+```
+
+### Horizontal scroll
+
+```svelte
+<script>
+  import { useScroll, useTransform } from '@humanspeak/svelte-motion'
+
+  const { scrollXProgress } = useScroll()
+  const scaleY = useTransform(scrollXProgress, [0, 1], [0, 1])
+</script>
+
+<div style="transform: scaleY({$scaleY}); transform-origin: bottom;" />
+```
+
+## Performance
+
+`useScroll` uses Motion's `scroll()` function internally. Because it tracks `transform` and `opacity`, the browser can handle animations on the compositor thread without triggering layout or paint.
+
+<Tip>
+  Animate `transform` and `opacity` properties wherever possible. These properties can be GPU-accelerated, keeping scroll animations at 60 fps even on lower-end devices.
+</Tip>
+
+The underlying `scroll()` listener attaches only while at least one returned store has an active subscriber. When all subscribers unsubscribe, the listener is removed.
+
+<Note>
+  `useScroll` is SSR-safe. On the server all four stores return static `readable(0)` values with no event listeners.
+</Note>
+
+## See also
+
+- [useSpring](/motion-values/use-spring) — smooth scroll progress with spring physics
+- [useTransform](/motion-values/use-transform) — map scroll progress to visual properties
+- [useVelocity](/motion-values/use-velocity) — derive scroll velocity from `scrollY`
+- [Motion values overview](/motion-values/overview) — introduction to reactive animation stores

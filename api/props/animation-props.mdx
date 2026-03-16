@@ -1,0 +1,154 @@
+---
+title: "Animation props"
+description: "Core props that control how motion components enter, animate, and exit."
+---
+
+Animation props define the visual states a motion component moves between and how those transitions are configured. All motion components accept these props.
+
+## Props
+
+<ParamField body="initial" type="MotionInitial">
+  The starting visual state rendered before the enter animation begins.
+
+  ```typescript
+  type MotionInitial = DOMKeyframesDefinition | string | false | undefined
+  ```
+
+  | Value | Behavior |
+  | --- | --- |
+  | Object | CSS properties to start from. |
+  | String | Key in `variants` to use as the starting state. |
+  | `false` | Skip the enter animation; render directly at the `animate` state. |
+  | `undefined` | No distinct starting state; inherit from context or parent. |
+
+  ```svelte
+  <!-- Animate from invisible -->
+  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} />
+
+  <!-- Skip enter animation -->
+  <motion.div initial={false} animate={{ opacity: 1 }} />
+
+  <!-- Variant key -->
+  <motion.div {variants} initial="hidden" animate="visible" />
+  ```
+
+  Setting `initial={false}` propagates to child elements that have `variants` defined, causing them to also skip their enter animation.
+</ParamField>
+
+<ParamField body="animate" type="MotionAnimate">
+  The target animation state. The component animates to this state on mount and re-animates whenever the value changes.
+
+  ```typescript
+  type MotionAnimate = DOMKeyframesDefinition | string | undefined
+  ```
+
+  ```svelte
+  <!-- Animate CSS properties directly -->
+  <motion.div animate={{ opacity: 1, scale: 1 }} />
+
+  <!-- Switch between variant keys -->
+  <motion.div {variants} animate={isOpen ? 'open' : 'closed'} />
+  ```
+
+  When `animate` is a string, the value propagates through context to descendant motion components that also declare `variants`. This enables coordinated multi-element animations from a single parent prop.
+</ParamField>
+
+<ParamField body="exit" type="MotionExit">
+  The animation state to reach when the component unmounts. Requires the component to be inside an `AnimatePresence` wrapper.
+
+  ```typescript
+  type MotionExit =
+    | (Record<string, unknown> & { transition?: AnimationOptions })
+    | DOMKeyframesDefinition
+    | string
+    | undefined
+  ```
+
+  You can embed a `transition` key directly inside the `exit` object to override the transition used only during the exit animation:
+
+  ```svelte
+  <AnimatePresence>
+    {#if show}
+      <motion.div
+        key="item"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: { duration: 0.15 } }}
+      />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField body="transition" type="MotionTransition">
+  Configures how the animation moves between states. Applied to all transitions on the component (enter, re-animate, exit) unless overridden by `exit.transition`.
+
+  ```typescript
+  type MotionTransition = AnimationOptions | undefined
+  ```
+
+  ```svelte
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 0.4, ease: 'easeOut' }}
+  />
+  ```
+
+  See [Transition props](/api/props/transition-props) for the full list of `AnimationOptions`.
+</ParamField>
+
+<ParamField body="variants" type="Variants">
+  A map of named animation states. Allows referencing animation targets by name rather than inline objects, and enables coordinated animations across parent and child components.
+
+  ```typescript
+  type Variants = Record<string, DOMKeyframesDefinition | undefined>
+  ```
+
+  ```svelte
+  <script lang="ts">
+    import { motion, type Variants } from '@humanspeak/svelte-motion'
+
+    const list: Variants = {
+      open: { opacity: 1 },
+      closed: { opacity: 0 }
+    }
+
+    const item: Variants = {
+      open: { x: 0, opacity: 1 },
+      closed: { x: -16, opacity: 0 }
+    }
+
+    let open = $state(false)
+  </script>
+
+  <motion.ul variants={list} initial="closed" animate={open ? 'open' : 'closed'}>
+    <motion.li variants={item}>Item A</motion.li>
+    <motion.li variants={item}>Item B</motion.li>
+  </motion.ul>
+  ```
+
+  Child elements with `variants` automatically inherit the active variant string from their nearest ancestor with a string `animate` prop, enabling orchestrated stagger-like effects.
+</ParamField>
+
+<ParamField body="onAnimationStart" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called immediately before a main `animate` transition starts. Receives the keyframes definition that is about to be animated to.
+
+  ```svelte
+  <motion.div
+    animate={{ opacity: 1 }}
+    onAnimationStart={(def) => console.log('animating to', def)}
+  />
+  ```
+</ParamField>
+
+<ParamField body="onAnimationComplete" type="(definition: DOMKeyframesDefinition | undefined) => void">
+  Called after a main `animate` transition finishes. Receives the keyframes definition that was animated to.
+
+  ```svelte
+  <motion.div
+    animate={{ opacity: 1 }}
+    onAnimationComplete={(def) => console.log('animation done', def)}
+  />
+  ```
+</ParamField>

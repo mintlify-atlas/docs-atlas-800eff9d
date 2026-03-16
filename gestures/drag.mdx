@@ -1,0 +1,308 @@
+---
+title: "Drag"
+description: "Full drag gesture system with constraints, momentum, elastic overdrag, direction lock, and imperative controls."
+---
+
+Svelte Motion's drag system supports constrained dragging, momentum/inertia physics, elastic overdrag, direction locking, and imperative controls — all through declarative props on any `motion.*` element.
+
+## Basic drag
+
+Set `drag` to `true` to allow free dragging on both axes.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+</script>
+
+<motion.div drag style="width: 80px; height: 80px; background: #6366f1; border-radius: 12px;" />
+```
+
+Lock dragging to a single axis:
+
+```svelte
+<!-- Horizontal only -->
+<motion.div drag="x" style="width: 80px; height: 80px;" />
+
+<!-- Vertical only -->
+<motion.div drag="y" style="width: 80px; height: 80px;" />
+```
+
+## Drag constraints
+
+Use `dragConstraints` to restrict how far the element can be dragged.
+
+### Pixel constraints
+
+Pass an object with `top`, `left`, `right`, and `bottom` pixel offsets from the element's origin.
+
+```svelte
+<motion.div
+    drag
+    dragConstraints={{ top: -100, left: -100, right: 100, bottom: 100 }}
+    style="width: 80px; height: 80px; background: #6366f1; border-radius: 12px;"
+/>
+```
+
+### Element constraints
+
+Pass an `HTMLElement` reference to constrain the draggable element to the bounding box of a container element.
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let container: HTMLElement
+</script>
+
+<div bind:this={container} style="width: 300px; height: 200px; border: 1px solid #e5e7eb;">
+    <motion.div
+        drag
+        dragConstraints={container}
+        style="width: 60px; height: 60px; background: #6366f1; border-radius: 8px;"
+    />
+</div>
+```
+
+## Elastic overdrag
+
+`dragElastic` controls how far the element can be dragged beyond its constraints before springing back. Values range from `0` (no elasticity — hard stop at boundary) to `1` (full elasticity — drag as far as you like and spring back fully).
+
+Default is `0.35`.
+
+```svelte
+<!-- Hard boundary -->
+<motion.div drag dragConstraints={{ left: -100, right: 100 }} dragElastic={0} />
+
+<!-- Very elastic -->
+<motion.div drag dragConstraints={{ left: -100, right: 100 }} dragElastic={0.8} />
+```
+
+## Momentum
+
+By default, releasing a drag starts a momentum/inertia animation that decays to a stop. Set `dragMomentum={false}` to disable this and settle instantly.
+
+```svelte
+<motion.div drag dragMomentum={false} />
+```
+
+## Drag transition
+
+`dragTransition` customizes the physics of the post-release momentum and boundary spring.
+
+```svelte
+<motion.div
+    drag
+    dragConstraints={{ left: -150, right: 150 }}
+    dragTransition={{
+        bounceStiffness: 300,
+        bounceDamping: 20,
+        power: 0.3,
+        timeConstant: 0.5,
+        restDelta: 0.5,
+        restSpeed: 5
+    }}
+/>
+```
+
+## Direction lock
+
+When `drag` is `true` (both axes), setting `dragDirectionLock={true}` locks the drag to whichever axis saw the first significant movement. Once locked, the element cannot move on the perpendicular axis for the remainder of that gesture.
+
+```svelte
+<motion.div drag dragDirectionLock />
+```
+
+## Drag propagation
+
+By default, nested draggable elements use a shared lock to prevent conflicting drag gestures. Set `dragPropagation={true}` to allow drag events to bubble to a parent draggable element.
+
+```svelte
+<motion.div drag>
+    <motion.div drag dragPropagation />
+</motion.div>
+```
+
+## Snap to origin
+
+Setting `dragSnapToOrigin={true}` causes the element to animate back to its origin `(0, 0)` on release instead of staying where it was dropped.
+
+```svelte
+<motion.div drag dragSnapToOrigin />
+```
+
+## While dragging
+
+Use `whileDrag` to animate to a different visual state while the element is being dragged.
+
+```svelte
+<motion.div
+    drag
+    whileDrag={{ scale: 1.08, opacity: 0.9, boxShadow: '0 12px 32px rgba(0,0,0,0.2)' }}
+    style="width: 80px; height: 80px; background: #6366f1; border-radius: 12px;"
+/>
+```
+
+## Complete example
+
+```svelte
+<script lang="ts">
+    import { motion } from '@humanspeak/svelte-motion'
+
+    let container: HTMLElement
+</script>
+
+<div
+    bind:this={container}
+    style="
+        width: 320px;
+        height: 220px;
+        background: #f3f4f6;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    "
+>
+    <motion.div
+        drag
+        dragConstraints={container}
+        dragElastic={0.2}
+        dragMomentum={true}
+        dragTransition={{ bounceStiffness: 200, bounceDamping: 40 }}
+        whileDrag={{ scale: 1.08, boxShadow: '0 8px 24px rgba(0,0,0,0.15)' }}
+        onDragStart={(e, info) => console.log('drag start', info.point)}
+        onDragEnd={(e, info) => console.log('drag end', info.offset)}
+        style="
+            width: 64px;
+            height: 64px;
+            background: #6366f1;
+            border-radius: 12px;
+            cursor: grab;
+        "
+    />
+</div>
+```
+
+## Imperative drag controls
+
+Use `createDragControls()` to start a drag programmatically from a separate element — for example, a drag handle that is distinct from the draggable content.
+
+When using `dragControls`, set `dragListener={false}` on the draggable element so that drag only starts from the handle, not from the element itself.
+
+```svelte
+<script lang="ts">
+    import { createDragControls, motion } from '@humanspeak/svelte-motion'
+
+    const controls = createDragControls()
+</script>
+
+<button
+    onpointerdown={(e) => controls.start(e)}
+    style="cursor: grab; padding: 0.5rem; background: #e5e7eb; border-radius: 4px;"
+>
+    Drag handle
+</button>
+
+<motion.div
+    drag="x"
+    dragControls={controls}
+    dragListener={false}
+    dragConstraints={{ left: -120, right: 120 }}
+    whileDrag={{ scale: 1.03 }}
+    style="width: 80px; height: 80px; background: #6366f1; border-radius: 12px;"
+/>
+```
+
+<Note>
+  `createDragControls()` is a named export from `@humanspeak/svelte-motion`. The returned object has `start`, `cancel`, `stop`, and `subscribe` methods. `start` accepts a `PointerEvent` and an optional `{ snapToCursor?: boolean }` options object.
+</Note>
+
+## Callbacks
+
+All drag callbacks receive a `PointerEvent` and a `DragInfo` object as arguments (except `onDragTransitionEnd`).
+
+```typescript
+type DragInfo = {
+    point: { x: number; y: number }    // Current pointer position in page coordinates
+    delta: { x: number; y: number }    // Change from drag start
+    offset: { x: number; y: number }   // Total offset from element origin
+    velocity: { x: number; y: number } // Current velocity in px/s
+}
+```
+
+```svelte
+<motion.div
+    drag
+    onDragStart={(event, info) => console.log('started at', info.point)}
+    onDrag={(event, info) => console.log('dragging, velocity', info.velocity)}
+    onDragEnd={(event, info) => console.log('ended, offset', info.offset)}
+    onDirectionLock={(axis) => console.log('locked to', axis)}
+    onDragTransitionEnd={() => console.log('momentum settled')}
+/>
+```
+
+## API reference
+
+<ParamField path="props.drag" type="boolean | 'x' | 'y'">
+  Enable drag. `true` allows dragging on both axes. `'x'` or `'y'` locks to a single axis.
+</ParamField>
+
+<ParamField path="props.dragConstraints" type="object | HTMLElement">
+  Restrict dragging to pixel bounds (`{ top, left, right, bottom }`) or to the bounding box of an `HTMLElement` reference.
+</ParamField>
+
+<ParamField path="props.dragElastic" type="number" default="0.35">
+  Elasticity when overdragging beyond constraints. `0` = hard stop, `1` = full spring back. Defaults to `0.35`.
+</ParamField>
+
+<ParamField path="props.dragMomentum" type="boolean" default="true">
+  Apply momentum/inertia physics after the drag is released. Set to `false` to settle instantly at the drop position.
+</ParamField>
+
+<ParamField path="props.dragTransition" type="object">
+  Configure post-release physics. Accepted keys: `bounceStiffness`, `bounceDamping`, `power`, `timeConstant`, `restDelta`, `restSpeed`.
+</ParamField>
+
+<ParamField path="props.dragDirectionLock" type="boolean">
+  Lock the drag to the first detected axis of movement. Only applies when `drag={true}` (both axes enabled).
+</ParamField>
+
+<ParamField path="props.dragPropagation" type="boolean">
+  Allow drag events to propagate to parent draggable elements. Defaults to `false`, which uses a shared lock to prevent conflicts.
+</ParamField>
+
+<ParamField path="props.dragSnapToOrigin" type="boolean">
+  Animate the element back to `(0, 0)` on release instead of staying at the drop position.
+</ParamField>
+
+<ParamField path="props.dragListener" type="boolean" default="true">
+  Enable the default `pointerdown` listener on the element. Set to `false` when using `dragControls` so that drag only starts from the handle element.
+</ParamField>
+
+<ParamField path="props.dragControls" type="DragControls">
+  An imperative drag controls object created by `createDragControls()`. Allows starting a drag from a separate element.
+</ParamField>
+
+<ParamField path="props.whileDrag" type="object">
+  Animation target applied while the element is being dragged. Reverts to baseline on drag end.
+</ParamField>
+
+<ParamField path="props.onDragStart" type="(event: PointerEvent, info: DragInfo) => void">
+  Fired when a drag gesture starts.
+</ParamField>
+
+<ParamField path="props.onDrag" type="(event: PointerEvent, info: DragInfo) => void">
+  Fired on every pointer move during a drag.
+</ParamField>
+
+<ParamField path="props.onDragEnd" type="(event: PointerEvent, info: DragInfo) => void">
+  Fired when a drag gesture ends (before the momentum transition runs).
+</ParamField>
+
+<ParamField path="props.onDirectionLock" type="(axis: 'x' | 'y') => void">
+  Fired once when the drag direction is locked to an axis. Only fires when `dragDirectionLock={true}`.
+</ParamField>
+
+<ParamField path="props.onDragTransitionEnd" type="() => void">
+  Fired when the post-release momentum or snap animation finishes on all axes.
+</ParamField>

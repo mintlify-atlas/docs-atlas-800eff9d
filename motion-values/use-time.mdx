@@ -1,0 +1,177 @@
+---
+title: "useTime"
+description: "A reactive store that updates every animation frame with elapsed milliseconds since creation."
+---
+
+`useTime` returns a Svelte readable store whose value increases by elapsed milliseconds on every animation frame. Use it to drive continuous looping animations without `setInterval` or manual RAF management.
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+
+  // 0–4000 ms maps to 0–360 deg, unclamped so it wraps continuously
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div style="transform: rotate({$rotate}deg)">↻</div>
+```
+
+## Signature
+
+```ts
+function useTime(id?: string): Readable<number>
+```
+
+### Parameters
+
+<ParamField path="id" type="string">
+  An optional timeline identifier. When two or more calls share the same `id`, they receive the same store instance — ensuring their animations are perfectly synchronized. Without an `id`, each call creates an independent timeline.
+</ParamField>
+
+### Returns
+
+<ResponseField name="Readable<number>" type="Readable<number>">
+  A Svelte readable store of elapsed milliseconds since the store was created. Updates once per `requestAnimationFrame`.
+</ResponseField>
+
+## Usage
+
+### Continuous rotation
+
+The most common pattern is to map time through `useTransform` to get a periodic value:
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+
+  // One full rotation every 4 seconds
+  const rotate = useTransform(time, [0, 4000], [0, 360], { clamp: false })
+</script>
+
+<div style="transform: rotate({$rotate}deg)">↻</div>
+```
+
+### Using `derived` directly
+
+You can also use Svelte's `derived` for arbitrary time-based computations:
+
+```svelte
+<script>
+  import { useTime } from '@humanspeak/svelte-motion'
+  import { derived } from 'svelte/store'
+
+  const time = useTime()
+
+  const x = derived(time, (t) => Math.sin(t / 1000) * 100)
+  const y = derived(time, (t) => Math.cos(t / 1000) * 100)
+  const scale = derived(time, (t) => 1 + Math.sin(t / 500) * 0.2)
+</script>
+
+<div style="transform: translate({$x}px, {$y}px) scale({$scale})">
+  Orbital animation
+</div>
+```
+
+### Modulo pattern for loops
+
+Use the modulo operator to convert unbounded elapsed time into a repeating 0–1 progress:
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime()
+
+  // ($time % 4000) / 4000 produces a 0–1 value that repeats every 4 seconds
+  const progress = useTransform(
+    () => ($time % 4000) / 4000,
+    [time]
+  )
+
+  const rotate = useTransform(progress, [0, 1], [0, 360])
+</script>
+```
+
+### Color cycling
+
+```svelte
+<script>
+  import { useTime } from '@humanspeak/svelte-motion'
+  import { derived } from 'svelte/store'
+
+  const time = useTime()
+  const hue = derived(time, (t) => (t / 20) % 360)
+</script>
+
+<div style="background: hsl({$hue}, 70%, 50%); width: 100px; height: 100px;" />
+```
+
+## Shared timelines
+
+Without an `id`, every `useTime()` call returns a fresh, independent store. Pass the same `id` string from different components or call sites to receive the same underlying timeline:
+
+```svelte
+<!-- ComponentA.svelte -->
+<script>
+  import { useTime } from '@humanspeak/svelte-motion'
+
+  const time = useTime('main')
+</script>
+
+<div>{$time}ms</div>
+```
+
+```svelte
+<!-- ComponentB.svelte -->
+<script>
+  import { useTime } from '@humanspeak/svelte-motion'
+
+  // Same store as ComponentA — always identical values
+  const time = useTime('main')
+</script>
+
+<div>{$time}ms</div>
+```
+
+This is useful when animations in separate components must stay in sync without prop-drilling or context.
+
+### Multiple synchronized elements
+
+```svelte
+<script>
+  import { useTime, useTransform } from '@humanspeak/svelte-motion'
+
+  const time = useTime('shared')
+
+  const rotateA = useTransform(time, [0, 3000], [0, 360], { clamp: false })
+  const rotateB = useTransform(time, [0, 3000], [360, 0], { clamp: false })
+</script>
+
+<!-- Both rotate from the same timeline —­ they stay in sync even if one is conditionally mounted -->
+<div style="transform: rotate({$rotateA}deg)">A</div>
+<div style="transform: rotate({$rotateB}deg)">B</div>
+```
+
+## Performance
+
+<Tip>
+  Derive multiple values from a single `useTime()` call rather than calling `useTime()` multiple times in the same component. One subscription per timeline is all you need.
+</Tip>
+
+- The RAF loop starts only when a subscriber subscribes and stops when the last subscriber unsubscribes.
+- Shared timelines (same `id`) use a single RAF loop regardless of how many subscribers exist.
+- HMR-safe: shared stores are cleared on Vite's `import.meta.hot.dispose` to prevent stale state across hot reloads.
+
+<Note>
+  `useTime` is SSR-safe. On the server it returns a static `Readable<0>` store with no RAF or timers.
+</Note>
+
+## See also
+
+- [useTransform](/motion-values/use-transform) — map elapsed time to visual ranges
+- [useSpring](/motion-values/use-spring) — smooth time-derived values with spring physics
+- [useAnimationFrame](/utilities/use-animation-frame) — imperative per-frame callback without a store
